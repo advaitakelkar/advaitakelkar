@@ -17,7 +17,7 @@ matrix when adding a template. Browser tests do not replace expanded-state/keybo
 ## Identity
 
 **What it is:** Advaita Kelkar's personal portfolio site.  
-**Live URL:** https://advaitakelkar-site.web.app (also https://advaitakelkar.com via Porkbun DNS → Firebase)  
+**Live URL:** https://advaitakelkar.com (Cloudflare Pages; migration status in `docs/cloudflare-hosting.md`)
 **GitHub repo:** https://github.com/advaitakelkar/advaitakelkar  
 **Branch:** `main` — all work happens here, no feature branches.
 
@@ -29,10 +29,10 @@ matrix when adding a template. Browser tests do not replace expanded-state/keybo
 |---|---|---|
 | Framework | Astro 5 (static) | No SSR, pure SSG |
 | Package manager | **pnpm only** — `npm install` hits an arborist version-parsing bug. (`npm run <script>` does work, but stick to pnpm so the lockfile stays single-source.) |
-| Hosting | Firebase Hosting, project `advaitakelkar-site` |
-| CI/CD | GitHub Actions `.github/workflows/deploy.yml` — fires on every push to `main` |
+| Hosting | Cloudflare Pages Free, project `advaitakelkar`; Firebase still handles Auth and Firestore |
+| CI/CD | Cloudflare GitHub integration deploys `main` after quality checks; GitHub Actions also retains check reports |
 | CMS | Keystatic (local, dev-only, YAML-backed) — available at `localhost:4321/keystatic` when running `pnpm dev` |
-| DNS | Porkbun → Firebase |
+| DNS | Cloudflare authoritative DNS; domain registration remains at Porkbun |
 
 ---
 
@@ -79,19 +79,16 @@ from the raw AFDC exports in `source-files/powerhouse/` (gitignored).
 
 ```
 git push origin main
-  → GitHub Actions runs
-  → pnpm install --frozen-lockfile
-  → pnpm audit + pnpm check + responsive browser checks (output: dist/)
-  → firebase deploy   (→ advaitakelkar-site.web.app)
+  → Cloudflare Pages runs bash scripts/cloudflare-build.sh
+  → pnpm audit + pnpm check + responsive browser checks
+  → publishes dist/ to advaitakelkar.com
+  → GitHub Actions independently runs the same quality checks and retains reports
 ```
 
-**Required GitHub Secret:** `FIREBASE_SERVICE_ACCOUNT_ADVAITAKELKAR_SITE` (Firebase service account JSON from Firebase Console → Project Settings → Service Accounts → Generate new private key).
-
-**Manual deploy (skip CI):**
-```bash
-pnpm build
-firebase deploy --only hosting
-```
+Build environment: Node 22.23.4, pnpm 9.15.9. Cloudflare installs Chromium without
+`--with-deps` because its build user has no sudo access. See `docs/cloudflare-hosting.md`
+for the migration baseline, DNS, and verification status. Do not deploy Firebase Hosting
+for routine site updates. Its service-account secret is no longer used by this workflow.
 
 **Google Drive / git gotcha:** Drive sync can lag. If `git push` fails with a lock error, the `4-push.command` script clears the lock automatically. From code: `rm -f .git/index.lock` before pushing.
 
