@@ -1,4 +1,4 @@
-name: Deploy to Firebase Hosting
+name: Portfolio quality checks
 
 on:
   push:
@@ -34,15 +34,7 @@ jobs:
 
       - name: Check responsive layouts before deployment
         timeout-minutes: 10
-        run: |
-          pnpm preview --ignore-lock --host 127.0.0.1 --port 4331 > /tmp/portfolio-preview.log 2>&1 &
-          preview_pid=$!
-          trap 'kill "$preview_pid"' EXIT
-          for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:4331/ > /dev/null; then break; fi
-            sleep 1
-          done
-          SHOOT_BASE=http://127.0.0.1:4331 pnpm audit:responsive
+        run: bash scripts/check-responsive.sh
 
       - name: Save quality reports
         if: always()
@@ -51,25 +43,3 @@ jobs:
           name: portfolio-quality
           path: review/*json
           if-no-files-found: ignore
-
-      - name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v2
-        with:
-          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ADVAITAKELKAR_SITE }}
-
-      - name: Deploy to Firebase Hosting
-        run: |
-          set +e
-          out=$(npx firebase-tools@15.34.0 deploy --only hosting --project advaitakelkar-site 2>&1)
-          code=$?
-          echo "$out"
-          if [ $code -ne 0 ]; then
-            # Firebase returns an error when the uploaded build is byte-identical
-            # to what's already live ("is the current active version"). That's a
-            # no-op, not a failure — treat it as success so the run stays green.
-            if echo "$out" | grep -q "is the current active version"; then
-              echo "::notice::No content changes detected — site already up to date. Treating as success."
-              exit 0
-            fi
-            exit $code
-          fi
