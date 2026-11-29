@@ -1,0 +1,82 @@
+---
+interface Props {
+  title: string;
+  images: Array<{ src: string; width: number; height: number; label: string; sourceLabel: string; anchor?: string }>;
+}
+const { title, images } = Astro.props;
+---
+<div class="hh-slider" data-hh-slider role="group" aria-roledescription="carousel" aria-label={`${title} renders`}>
+  <div class="hh-slider-track" data-hh-track tabindex="0" aria-label="Render slides; use left and right arrow keys">
+    {images.map((picture, i) => <figure class="hh-slide" id={picture.anchor} role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${images.length}`}>
+      <a href={picture.src} data-hh-open aria-label={`Enlarge ${picture.label} · ${picture.sourceLabel}`}>
+        <img src={picture.src} width={picture.width} height={picture.height} alt={`${picture.label} · ${picture.sourceLabel}`} loading="lazy" decoding="async" />
+      </a>
+      <figcaption>{picture.label}<span>{picture.sourceLabel}</span></figcaption>
+    </figure>)}
+  </div>
+  <div class="hh-slider-controls">
+    <button type="button" data-hh-step="-1" aria-label="Previous render" disabled>Previous</button>
+    <span data-hh-count aria-live="polite" aria-atomic="true">1 / {images.length}</span>
+    <button type="button" data-hh-step="1" aria-label="Next render">Next</button>
+  </div>
+</div>
+<script>
+  function initRenderSliders() {
+    document.querySelectorAll<HTMLElement>('[data-hh-slider]:not([data-ready])').forEach(slider => {
+      slider.dataset.ready = 'true';
+      const track = slider.querySelector<HTMLElement>('[data-hh-track]')!;
+      const slides = [...track.querySelectorAll<HTMLElement>('.hh-slide')];
+      const count = slider.querySelector<HTMLElement>('[data-hh-count]')!;
+      const steps = [...slider.querySelectorAll<HTMLButtonElement>('[data-hh-step]')];
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      let current = 0;
+      const paint = () => {
+        if (!track.clientWidth) return;
+        current = Math.max(0, Math.min(slides.length - 1, Math.round(track.scrollLeft / track.clientWidth)));
+        count.textContent = `${current + 1} / ${slides.length}`;
+        slides.forEach((slide, i) => { slide.inert = i !== current; });
+        steps.forEach(button => { button.disabled = Number(button.dataset.hhStep) < 0 ? current === 0 : current === slides.length - 1; });
+      };
+      const go = (delta: number) => {
+        const next = Math.max(0, Math.min(slides.length - 1, current + delta));
+        track.scrollTo({left: next * track.clientWidth, behavior: reduced.matches ? 'auto' : 'smooth'});
+      };
+      steps.forEach(button => button.addEventListener('click', () => go(Number(button.dataset.hhStep))));
+      slider.addEventListener('keydown', event => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        event.stopPropagation();
+        // Keep focus outside a slide that becomes inert after advancing.
+        if (track.contains(document.activeElement)) track.focus({preventScroll:true});
+        go(event.key === 'ArrowRight' ? 1 : -1);
+      });
+      track.addEventListener('scroll', paint, {passive:true});
+      let width = track.clientWidth;
+      const resize = new ResizeObserver(() => {
+        if (!track.clientWidth || track.clientWidth === width) return;
+        width = track.clientWidth;
+        track.scrollLeft = current * width;
+        paint();
+      });
+      resize.observe(track);
+      document.addEventListener('astro:before-swap', () => resize.disconnect(), {once:true});
+      paint();
+    });
+  }
+  initRenderSliders();
+  document.addEventListener('astro:page-load', initRenderSliders);
+</script>
+<style>
+  .hh-slider { min-width:0; width:100%; }
+  .hh-slider-track { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; scrollbar-width:none; }
+  .hh-slider-track::-webkit-scrollbar { display:none; }
+  .hh-slide { flex:0 0 100%; min-width:0; margin:0; scroll-snap-align:start; scroll-snap-stop:always; }
+  .hh-slide a { display:flex; width:100%; aspect-ratio:3 / 2; align-items:center; justify-content:center; }
+  .hh-slide img { display:block; width:100%; height:100%; object-fit:contain; }
+  figcaption { padding-top:12px; font-size:var(--_tokens---type--micro); line-height:1.6; }
+  figcaption span { display:block; color:var(--_tokens---color--muted); }
+  .hh-slider-controls { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; font-size:var(--_tokens---type--micro); }
+  .hh-slider-controls button { min-width:44px; min-height:44px; padding:8px 16px; border:1px solid var(--_tokens---color--line-soft); border-radius:var(--_tokens---radius--pill); background:none; color:inherit; font:inherit; cursor:pointer; }
+  .hh-slider-controls button:disabled { opacity:.35; cursor:default; }
+  :is(a,button,.hh-slider-track):focus-visible { outline:2px solid currentColor; outline-offset:-2px; }
+</style>

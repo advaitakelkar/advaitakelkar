@@ -1091,3 +1091,47 @@ while keeping phone, tablet and desktop reading and navigation usable.
 - Sections and wide drawings run the full content width; site plan + ground plan are an uncapped full-width pair; pairs (before/proposed, axonometric/cut plan, existing/proposed, peninsula studies) sit side by side from 1024px and become separate stops below it. Chapter titles reduced from 28–48px to 18–24px; the 24px lede removed; prose stays on the 14px reading token.
 - Narrative and slide order live in `src/data/union-pier-documentation.ts`; the component fails the build if a render is missing or repeated. `UnionPierFigure.astro` removed (folded in). `scripts/audit-union-pier.mjs` and `docs/union-pier-documentation.md` updated to the slider structure.
 - Local only; no commit, push or publication.
+
+### 2026-11-26 — Habersham proposal selection (local)
+
+- At Adi’s request, Proposal 1 presents The Veil and Proposal 2 presents UNVEIL, followed by the combined studio proposal. Updated chapter labels and introductions.
+- Other team proposals remain in the story data and source assets, but are excluded from the rendered first two stages.
+- Validation: pnpm build passed (95 pages); browser checks verified the three displayed proposal groups, excluded sections, and both proposal tabs. No push or deployment.
+
+### 2026-11-26 — Habersham render sliders (local)
+
+- Proposal 1 now groups its six perspective renders into one slider; Proposal 2 groups its seven perspectives into another. Plans, sections (including the rendered section), diagrams, sketches and model studies remain outside the sliders. Original image sources and captions are preserved.
+- Added swipe/scroll, Previous/Next, slide counts and arrow-key navigation; image enlargement stays within the render set, and drawing viewers exclude the renders. Registered slider buttons in the shared touch-control contract.
+- Validation: pnpm check passed, including the 95-page build and site integrity audit. Focused browser checks passed at 320, 390, 834 and 1366px: no horizontal page overflow, 44px controls, navigation, viewer isolation, Escape/focus return, and retained drawing counts. Desktop screenshot reviewed. Local only; no push or deployment.
+
+### 2026-11-26 — Habersham consolidated sketch pair (local)
+
+- At Adi’s request, used built-in image generation to consolidate the repeated Proposal 1 sketch overlays into one plan and one longitudinal section. Combined programme, circulation, planting, frame and enclosure ideas from pages 34–44 while preserving the source sketch character.
+- The Sketches and spatial studies block now shows exactly two full-width images. Original 12 image records are retained as sourceImages; original files are untouched. Captions identify the AI-assisted consolidation. Prompts and provenance: docs/habersham-consolidated-sketches.json.
+- Validation: pnpm check passed; desktop/mobile checks confirmed two loaded full-width sketches, no overflow, working enlargement and both render sliders retained. Reviewed the generated drawings and local page screenshot. No push or deployment.
+
+### 2026-11-26 — UNVEIL drawing redraws (local)
+
+- Redrew all 11 images in Plans, sections and circulation with built-in image generation: four floor/roof plans, four programme studies, one entry diagram and two rendered sections. Plans use restrained linework and white backgrounds; sections retain people and material colour with white sky and black ground cuts.
+- Installed versioned assets in public/images/habersham-hall/unveil-redrawn. Original 11 image records remain under sourceImages and original files are untouched. Prompts/provenance: docs/habersham-unveil-redraws.json. Page identifies these as AI-assisted presentation redraws.
+- Plans now read first, second, third, roof; diagrams follow, then entry and sections. Plans/entry/sections have full-width placement, programme studies stay paired, and perspective renders remain in the separate seven-image slider.
+- Validation: pnpm check passed, including production build and built-site integrity. Focused browser checks passed at 320, 390, 834 and 1366px: all 11 images loaded, no horizontal overflow or script errors, separate render count preserved, drawing viewer navigation and Escape work. Local only; no commit, push or deployment.
+
+### 2026-11-26 — The Veil reference collage (local)
+
+- Combined the From containment to creation reference set into one landscape collage using built-in image generation. Material/enclosure, framework and planted/open-space source montages were recomposed into one final image; repeated source imagery consolidated and historic courtyard orientation corrected.
+- Replaced the block's 18 placements with one full-width, labelled AI-assisted reference collage. Original records preserved in sourceImages and original files untouched. Prompts/provenance: docs/habersham-reference-collage.json.
+- pnpm check passed. Refreshed the local dev module cache; browser confirmed one loaded full-width image, functioning lightbox and no mobile overflow. No commit, push or deployment.
+
+### 2026-11-26 — Complete Habersham project update (local)
+
+- Installed the remaining ten previously generated assets: Proposal 1's four minimal plans, cleaned occupied section, two frontal development sections, axonometric and two development sketches. Preserved original records; omitted one blank extracted development frame from display. Proposal 1 retains its consolidated sketch pair and reference collage; Proposal 2 retains the eleven UNVEIL redraws. Both render sliders remain separate from drawings.
+- Updated the project introduction/abstract to describe the displayed The Veil → UNVEIL → combined studio sequence. Proposal 3 data is structurally identical to HEAD; browser comparison also confirmed unchanged image sources/order and no new slider in that stage.
+- Provenance: docs/habersham-veil-refinements.json plus copied generation prompt records. Original assets remain untouched.
+- pnpm check and git diff --check passed. All three stages loaded without script errors or horizontal overflow at 320, 390, 834 and 1366px; confirmed ten new Proposal 1 placements, eleven Proposal 2 redraws, two consolidated sketches and six/seven render counts. Local only; no commit, push or deployment.
+
+### 2026-11-26 — Compact Proposal 3 text (local)
+
+- At Adi's request, Proposal 3 body copy now uses the 14px reading token, 1.6 line height, two balanced columns with a 32px gap, full available text width and tighter paragraph/section spacing. Below 700px it returns to one column.
+- Changes are scoped to stage 3; source wording, images, headings and Proposals 1/2 remain unchanged. Source stage data still matches HEAD.
+- pnpm check passed. Browser verified 14px type, column transitions and no horizontal overflow at 320, 390, 699, 700, 834 and 1366px. Reviewed the Double skin — buffer desktop layout. No publication.

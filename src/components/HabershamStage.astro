@@ -1,27 +1,41 @@
 ---
 import story from '../data/habersham-story.json';
 import ProjectPeople from './ProjectPeople.astro';
+import HabershamRenderSlider from './HabershamRenderSlider.astro';
 interface Props { stage: number }
 const { stage } = Astro.props;
 const section = story.stages[stage];
+const proposalId = ['the-veil', 'unveil'][stage];
+// Only perspective renders belong in the slider; section drawings stay with plans.
+const veilRenderIds = ['the-veil-14', 'the-veil-13', 'the-veil-15', 'the-veil-16', 'the-veil-17', 'the-veil-18'];
+const groups = section.groups.filter(group => !proposalId || group.id === proposalId).map(group => {
+  const renderBlocks = group.id === 'the-veil' ? group.blocks.filter(block => veilRenderIds.includes(block.id)) : [];
+  return {...group, blocks: group.blocks.filter(block => !renderBlocks.includes(block) || block.id === veilRenderIds[0]).map(block => ({
+    ...block,
+    slider: block.id === veilRenderIds[0] || block.id === 'unveil-space',
+    title: block.id === veilRenderIds[0] ? 'The Veil · renders' : block.title,
+    images: block.id === veilRenderIds[0] ? renderBlocks.flatMap(render => render.images.map((picture, i) => ({...picture, anchor: render.id !== block.id && i === 0 ? `hh-${render.id}` : undefined}))) : block.images
+  }))};
+});
 ---
 <div class="hh-stage" data-hh-stage={stage}>
   <div class="hh-stage-heading"><p class="hh-eyebrow">{section.credit}</p>
     <details class="hh-credit"><summary>Studio credits</summary><ProjectPeople people={section.people} /></details>
   </div>
   <div class="hh-story">{section.intro.map(paragraph => <p>{paragraph}</p>)}</div>
-  {section.groups.length > 0 && <nav class="hh-index" aria-label="In this design stage">
-    {section.groups.map((group,index) => <a href={`#hh-${group.id}`}><span>{String(index+1).padStart(2,'0')}</span>{group.title}</a>)}
+  {groups.length > 0 && <nav class="hh-index" aria-label="In this design stage">
+    {groups.map((group,index) => <a href={`#hh-${group.id}`}><span>{String(index+1).padStart(2,'0')}</span>{group.title}</a>)}
   </nav>}
-  {section.groups.map(group => <section class="hh-document" id={`hh-${group.id}`} aria-labelledby={`hh-title-${group.id}`}>
+  {groups.map(group => <section class="hh-document" id={`hh-${group.id}`} aria-labelledby={`hh-title-${group.id}`}>
     <header class="hh-document-heading">
       <h4 id={`hh-title-${group.id}`}>{group.title}</h4>
       <p>{group.credit}</p>
       {group.people.length > 0 && <div class="hh-group-people"><ProjectPeople people={group.people} /></div>}
     </header>
     {group.id === 'the-veil' && <nav class="hh-index" aria-label="Explore The Veil">
-      <a href="#hh-the-veil-14">Proposal</a><a href="#hh-veil-development-34">Sketches + spatial studies</a><a href="#hh-the-veil-19">Plans + section</a><a href="#hh-the-veil-references">References + case studies</a>
+      <a href="#hh-the-veil-14">Renders</a><a href="#hh-veil-development-34">Sketches + spatial studies</a><a href="#hh-the-veil-19">Plans + section</a><a href="#hh-the-veil-references">References + case studies</a>
     </nav>}
+    {group.id === 'unveil' && <nav class="hh-index" aria-label="Explore UNVEIL"><a href="#hh-unveil-space">Renders</a><a href="#hh-unveil-plan">Plans + sections + diagrams</a></nav>}
     {(group.id === 'the-veil' ? [
       {id:'design',title:'The Veil · design proposal',blocks:group.blocks.filter(block => block.presentation === 'design')},
       {id:'references',title:'References + case studies gallery',blocks:group.blocks.filter(block => block.presentation === 'reference')},
@@ -35,8 +49,8 @@ const section = story.stages[stage];
         <h5>{block.title}</h5>
         <div class="hh-copy">{block.paragraphs.map(paragraph => <p>{paragraph}</p>)}</div>
       </div>
-      {block.images.length > 0 && <div class:list={['hh-image-grid',block.images.length===1 && 'hh-image-grid--single',block.images.length>2 && 'hh-image-grid--many']}>
-        {block.images.map(picture => <figure class:list={['hh-figure',picture.height>picture.width && 'hh-figure--portrait']}>
+      {block.slider ? <HabershamRenderSlider title={group.title} images={block.images} /> : block.images.length > 0 && <div class:list={['hh-image-grid',block.images.length===1 && 'hh-image-grid--single',block.images.length>2 && 'hh-image-grid--many',block.id==='veil-development-34' && 'hh-image-grid--sketches']}>
+        {block.images.map(picture => <figure class:list={['hh-figure',picture.height>picture.width && 'hh-figure--portrait','fullWidth' in picture && picture.fullWidth && 'hh-figure--full']}>
           <a class="hh-open" href={picture.src} data-hh-open aria-label={`Enlarge ${picture.label} · ${picture.sourceLabel}`}>
             <img src={picture.src} width={picture.width} height={picture.height} alt={`${picture.label} · ${picture.sourceLabel}`} loading="lazy" decoding="async" />
           </a>
@@ -89,8 +103,9 @@ const section = story.stages[stage];
           if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault();
           opener = link;
-          const collection = link.closest('.hh-collection') ?? root;
-          links = Array.from(collection.querySelectorAll<HTMLAnchorElement>('[data-hh-open]'));
+          const slider = link.closest('[data-hh-slider]');
+          const collection = slider ?? link.closest('.hh-collection') ?? root;
+          links = Array.from(collection.querySelectorAll<HTMLAnchorElement>('[data-hh-open]')).filter(item => slider || !item.closest('[data-hh-slider]'));
           show(links.indexOf(link));
           dialog.showModal();
         });
@@ -141,10 +156,18 @@ const section = story.stages[stage];
   .hh-block:last-child { margin-bottom:32px; }
   .hh-block--text { max-width:62ch; margin-bottom:36px; }
   .hh-block-copy { margin-bottom:24px; }
+  .hh-stage[data-hh-stage="2"] :is(.hh-story,.hh-copy,.hh-block--text) { max-width:none; }
+  .hh-stage[data-hh-stage="2"] :is(.hh-story,.hh-copy) { column-count:2; column-gap:32px; column-fill:balance; }
+  .hh-stage[data-hh-stage="2"] :is(.hh-story,.hh-copy) p { font-size:var(--_tokens---type--reading); line-height:var(--_tokens---leading--reading); margin-bottom:14px; orphans:3; widows:3; }
+  .hh-stage[data-hh-stage="2"] .hh-block--text { margin-bottom:28px; }
+  .hh-stage[data-hh-stage="2"] .hh-block-copy { margin-bottom:16px; }
   h5 { font-size:20px; line-height:1.4; letter-spacing:-.015em; font-weight:500; margin:0 0 14px; text-wrap:balance; }
   .hh-image-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:32px 24px; align-items:start; }
   .hh-image-grid--single { grid-template-columns:1fr; }
+  .hh-image-grid--sketches { grid-template-columns:1fr; }
   .hh-image-grid--single .hh-figure--portrait { width:min(100%,640px); }
+  .hh-figure--full { grid-column:1 / -1; }
+  .hh-figure--full.hh-figure--portrait { width:min(100%,760px); justify-self:center; }
   figure { min-width:0; margin:0; }
   .hh-open { display:block; background:#fff; min-height:44px; }
   .hh-open img { display:block; width:100%; height:auto; }
@@ -166,6 +189,7 @@ const section = story.stages[stage];
   :is(a,button,summary):focus-visible { outline:2px solid currentColor; outline-offset:4px; }
   @media (max-width: 1023.98px) { .hh-collection--references .hh-image-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
   @media (max-width: 699.98px) {
+    .hh-stage[data-hh-stage="2"] :is(.hh-story,.hh-copy) { column-count:1; }
     .hh-stage { padding:12px 0 32px; }
     .hh-document { padding-top:36px; }
     .hh-story p,.hh-copy p { font-size:15px; line-height:1.75; }
