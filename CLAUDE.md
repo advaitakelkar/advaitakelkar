@@ -64,6 +64,8 @@ from the raw AFDC exports in `source-files/powerhouse/` (gitignored).
 
 - **Always Void.** `Base.astro` sets `data-void-only` for these paths, so the scheme roll
   and any stored pick are ignored and the swatches are hidden. Light/dark still works.
+  (Union Pier, `/projects/union-pier-charleston`, is Always Void too; its film and photographs read
+  against black.)
 - **Data is drawn in colour — a deliberate exception to the site's no-categorical-colour
   rule.** The page stays black and white; only data uses the Powerhouse palette
   (`--ph-red`, `--ph-orange`, `--ph-yellow`, `--ph-green`, `--ph-teal`, `--ph-blue`,

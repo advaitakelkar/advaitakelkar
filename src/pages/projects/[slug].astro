@@ -438,7 +438,13 @@ const logoFor = (url: string): { src: string; mono: boolean } | null => {
                     paragraph. A sibling of the copy rows, not a child of one.
                     Decorative: it is one of the frames already in the rail
                     below, so an empty alt keeps it out of the way. */}
-                {introFigures.length > 0 && <div class="work-intro-slider"><GongSlider name={data.name} figures={introFigures} showCaption /></div>}
+                {introFigures.length > 0 && <div class="work-intro-slider">{project.id === 'union-pier-charleston' ? (
+                  /* Union Pier opens on its film, set up like the Powerhouse film; the aerial
+                     slider moves down beside the Abstract. */
+                  <video class="work-intro-film" aria-label="The Union Pier film" autoplay muted loop playsinline controls preload="metadata" poster="/union-pier/film-poster.jpg">
+                    <source src="/union-pier/union-pier-film.mp4" type="video/mp4" />
+                  </video>
+                ) : <GongSlider name={data.name} figures={introFigures} showCaption />}</div>}
                 {!hasWorkIntro && (sideVideo || sideImage) && (
                   <figure class="renders-aside">
                     {project.id === "gong-powai" ? <GongSlider figures={(data.leadFigures ?? []).filter(f => !f.image.endsWith("05-bar-detail.webp"))} /> : sideVideo ? (
@@ -658,7 +664,7 @@ const logoFor = (url: string): { src: string; mono: boolean } | null => {
 
       {isPortraits && hasImages && <PortraitContactSheet images={allImages} names={allImages.map(cardNameFromUrl)} />}
 
-      {data.designBrief && <DesignProjectBrief {...data.designBrief} prominent={['skadoogee', 'union-pier-charleston', 'tower-of-the-quiet-witness', 'karshid-resort-and-homestay', 'siddharth-municipal-general-hospital', 'mumbai-masshousing', 'habersham-hall'].includes(project.id)} siteProjectId={projectSites[project.id] && project.id !== 'union-pier-charleston' ? project.id : undefined} sideBySide={project.id === 'union-pier-charleston'} people={people} faculty={people.filter(isProfessor)} film={project.id === 'union-pier-charleston' ? { src: '/union-pier/union-pier-film.mp4', poster: '/union-pier/film-poster.jpg', label: 'The Union Pier film' } : undefined} />}
+      {data.designBrief && <DesignProjectBrief {...data.designBrief} prominent={['skadoogee', 'union-pier-charleston', 'tower-of-the-quiet-witness', 'karshid-resort-and-homestay', 'siddharth-municipal-general-hospital', 'mumbai-masshousing', 'habersham-hall'].includes(project.id)} siteProjectId={projectSites[project.id] && project.id !== 'union-pier-charleston' ? project.id : undefined} sideBySide={project.id === 'union-pier-charleston'} people={people} faculty={people.filter(isProfessor)}>{project.id === 'union-pier-charleston' && <GongSlider slot="media" name={data.name} figures={data.leadFigures ?? []} showCaption />}</DesignProjectBrief>}
 
       {project.id === 'union-pier-charleston' && <><UnionPierPortfolio /><details class="up-documentation-references"><summary>Full drawing set: 111 drawings in 11 chapters</summary><UnionPierDocumentation /></details><details class="up-documentation-references"><summary>Design references and material studies</summary><UnionPierResearch /></details></>}
 
@@ -6026,6 +6032,7 @@ const logoFor = (url: string): { src: string; mono: boolean } | null => {
   /* Work: the existing copy stays left, main views occupy the right. The
      reading panel may reparent on phones, so this stage is its own sibling. */
   .work-intro-slider { width: 100%; min-width: 0; margin-top: 12px; }
+  .work-intro-film { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; }
   .work-intro-slider :global(.gong-slider__stage) { aspect-ratio: 4 / 3; height: auto; }
   .work-intro-slider :global(.gong-slider__stage img) { width: 100%; height: 100%; object-fit: contain; object-position: center top; }
   .project-detail[data-work-intro="true"] #renders-people-slot { display: none !important; }
@@ -6142,6 +6149,17 @@ const logoFor = (url: string): { src: string; mono: boolean } | null => {
     .project-detail[data-portraits="true"] #page-active-img { width:100% !important; height:100% !important; max-height:none !important; object-fit:cover !important; object-position:center top; }
   }
 </style>
+
+<script>
+  // Intro film (Union Pier): same rule as the Powerhouse film, no autoplay for reduced-motion readers.
+  {
+    const film = document.querySelector<HTMLVideoElement>('.work-intro-film');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const respectMotion = () => { if (film && reducedMotion.matches) { film.autoplay = false; film.pause(); } };
+    respectMotion();
+    reducedMotion.addEventListener('change', respectMotion);
+  }
+</script>
 
 <script>
   import { dialogFocus } from "../../lib/dialogFocus";
