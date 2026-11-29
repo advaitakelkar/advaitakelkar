@@ -1,0 +1,57 @@
+---
+import { getEntry } from 'astro:content';
+import PageLayout from '../../layouts/PageLayout.astro';
+import { studies } from '../../data/archidex';
+
+const { data } = (await getEntry('projects', 'archidex'))!;
+const cards = Object.values(studies);
+const categories = [...new Set(cards.flatMap(card => card.categories))].sort();
+---
+<PageLayout title={data.name} description={data.smallIntro} categoryId="freelancer" activeIds={['archidex']} noindex>
+  <article class="dex">
+    <header><h1>{data.name}</h1><p>{data.smallIntro}</p></header>
+    <div class="filters" role="group" aria-label="Filter case studies">
+      {['All', ...categories].map(category => <button type="button" aria-pressed={category === 'All' ? 'true' : 'false'}>{category}</button>)}
+    </div>
+    <ul class="cards" aria-label="Case studies">
+      {cards.map(card => <li data-categories={card.categories.join('|')}>
+        <img src={'/images/habersham-hall/extracted/' + card.image} alt={card.name} loading="lazy" />
+        <div class="details">
+          <p class="categories">{card.categories.join(' · ')}</p>
+          <h2><a href={card.source}>{card.name}</a></h2>
+          <p class="credit">{card.practice}<br/>{card.place}</p>
+          <p>{card.note}</p>
+        </div>
+      </li>)}
+    </ul>
+  </article>
+</PageLayout>
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>('.dex .filters button');
+  const cards = document.querySelectorAll<HTMLElement>('.dex .cards li');
+  buttons.forEach(button => button.addEventListener('click', () => {
+    const category = button.textContent!.trim();
+    buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    cards.forEach(card => {
+      card.hidden = category !== 'All' && !card.dataset.categories!.split('|').includes(category);
+    });
+  }));
+</script>
+<style>
+  .dex { padding:clamp(18px, 4vw, 60px); max-width:1400px; margin:auto; }
+  h1, h2, p { margin:0; }
+  h1 { font-size:clamp(2.4rem, 6vw, 5rem); line-height:1.1; letter-spacing:-.045em; }
+  header p { margin:.6em 0 1.8em; }
+  .filters {display:flex; flex-wrap:wrap; gap:6px; margin-bottom:20px;}
+  button {font:inherit; color:inherit; background:transparent; border:1px solid var(--_tokens---color--line-soft); border-radius:99px; padding:.42em .9em; cursor:pointer;}
+  button[aria-pressed="true"] {background:var(--_tokens---color--fg); color:var(--_tokens---color--bg);}
+  .cards {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(14px, 2vw, 28px); padding:0; list-style:none; margin:0;}
+  li {border:1px solid var(--_tokens---color--line-soft); border-radius:12px; overflow:hidden;}
+  img {display:block; width:100%; aspect-ratio:16/10; object-fit:cover;}
+  .details {padding:clamp(16px, 2vw, 26px);}
+  .categories,.credit {color:var(--_tokens---color--muted); font-size:.9em;}
+  h2 {font-size:clamp(1.5rem, 3vw, 2.4rem); line-height:1.12; margin:.25em 0;}
+  h2 a {color:inherit; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:.15em;}
+  .credit {margin-bottom:.75em;}
+  @media(max-width: 699.98px) {.cards {grid-template-columns:1fr;}}
+</style>

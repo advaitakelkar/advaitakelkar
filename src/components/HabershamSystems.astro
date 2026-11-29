@@ -1,0 +1,49 @@
+---
+interface SystemBlock {
+  id: string;
+  title: string;
+  topic?: string;
+  paragraphs: string[];
+  images: { src: string; width: number; height: number; label: string; sourceLabel: string }[];
+}
+interface Props { blocks: SystemBlock[] }
+const { blocks } = Astro.props;
+const topics = new Map<string, SystemBlock[]>();
+for (const block of blocks) {
+  const topic = block.topic ?? 'Site';
+  if (!topics.has(topic)) topics.set(topic, []);
+  topics.get(topic)!.push(block);
+}
+---
+{Array.from(topics, ([topic, items]) => {
+  const id = 'hh-float-' + topic.toLowerCase().replaceAll(' ', '-');
+  return <details class="hh-system-topic" id={id} name="float-system-topics">
+    <summary>{topic}</summary>
+    <div class="topics-list">
+      {items.map(item => <details class="hh-system" id={`hh-${item.id}`} name={id + '-items'}>
+        <summary>{item.title}</summary>
+        <div class="system-copy">{item.paragraphs.map(text => <p>{text}</p>)}</div>
+        {item.images.map(image => <figure>
+          <a href={image.src} data-hh-open aria-label={`Enlarge ${image.label}`}>
+            <img src={image.src} width={image.width} height={image.height} alt={image.label} loading="lazy" decoding="async" />
+          </a>
+          <figcaption>{item.id === 'system-final-44' ? 'Ⓐ Cool air enters at the base and through the lower plenum. Ⓑ Warm air rises through the double skin and exits at the operable ridge vent.' : image.label}</figcaption>
+        </figure>)}
+      </details>)}
+    </div>
+  </details>;
+})}
+<style>
+  details { border-top:1px solid var(--_tokens---color--line-soft); }
+  summary { display:list-item; padding:12px 0; cursor:pointer; font-size:var(--_tokens---type--small); line-height:1.4; }
+  summary::marker { font-size:.7em; }
+  .topics-list { padding:0 0 12px clamp(14px,2vw,30px); }
+  .hh-system > summary { font-size:var(--_tokens---type--reading); padding:9px 0; }
+  .system-copy p { margin:0 0 12px; font-size:var(--_tokens---type--reading); line-height:var(--_tokens---leading--reading); }
+  @media (min-width: 700px) { .system-copy { columns:2; column-gap:32px; } }
+  figure { width:min(100%,720px); margin:8px auto 16px; }
+  figure a, img { display:block; }
+  img { width:100%; height:auto; }
+  figcaption { margin-top:8px; font-size:var(--_tokens---type--micro); line-height:1.6; }
+  summary:focus-visible, a:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+</style>

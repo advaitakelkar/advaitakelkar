@@ -1,66 +1,71 @@
 ---
+import HabershamSystems from './HabershamSystems.astro';
 import story from '../data/habersham-story.json';
 import ProjectPeople from './ProjectPeople.astro';
 import HabershamRenderSlider from './HabershamRenderSlider.astro';
-interface Props { stage: number }
-const { stage } = Astro.props;
+interface Props { stage: number; studio: string[]; faculty: string[] }
+const { stage, studio, faculty } = Astro.props;
 const section = story.stages[stage];
-const proposalId = ['the-veil', 'unveil'][stage];
-// Only perspective renders belong in the slider; section drawings stay with plans.
-const veilRenderIds = ['the-veil-14', 'the-veil-13', 'the-veil-15', 'the-veil-16', 'the-veil-17', 'the-veil-18'];
-const groups = section.groups.filter(group => !proposalId || group.id === proposalId).map(group => {
-  const renderBlocks = group.id === 'the-veil' ? group.blocks.filter(block => veilRenderIds.includes(block.id)) : [];
-  return {...group, blocks: group.blocks.filter(block => !renderBlocks.includes(block) || block.id === veilRenderIds[0]).map(block => ({
-    ...block,
-    slider: block.id === veilRenderIds[0] || block.id === 'unveil-space',
-    title: block.id === veilRenderIds[0] ? 'The Veil · renders' : block.title,
-    images: block.id === veilRenderIds[0] ? renderBlocks.flatMap(render => render.images.map((picture, i) => ({...picture, anchor: render.id !== block.id && i === 0 ? `hh-${render.id}` : undefined}))) : block.images
-  }))};
-});
+const proposalId = ['the-veil', 'unveil', 'combined-studio'][stage];
+const group = section.groups.find(group => group.id === proposalId);
+if (!group || !('abstract' in group)) throw new Error(`Missing Habersham proposal: ${proposalId}`);
+const renders = group.blocks.filter(block => block.material === 'renders');
+const primaryRender = renders[0];
+const pictures = renders.flatMap(block => block.images.map((picture, index) => ({
+  ...picture,
+  anchor: block !== primaryRender && index === 0 ? `hh-${block.id}` : undefined
+})));
+const materials = [
+  ['studies', 'Design studies'], ['sketches', 'Sketches'],
+  ['drawings', 'Drawings'], ['systems', 'Site and systems']
+];
+const collections = materials.map(([id, title]) => ({
+  id, title, blocks: group.blocks.filter(block => block.material === id)
+})).filter(collection => collection.blocks.length);
 ---
-<div class="hh-stage" data-hh-stage={stage}>
-  <div class="hh-stage-heading"><p class="hh-eyebrow">{section.credit}</p>
-    <details class="hh-credit"><summary>Studio credits</summary><ProjectPeople people={section.people} /></details>
-  </div>
-  <div class="hh-story">{section.intro.map(paragraph => <p>{paragraph}</p>)}</div>
-  {groups.length > 0 && <nav class="hh-index" aria-label="In this design stage">
-    {groups.map((group,index) => <a href={`#hh-${group.id}`}><span>{String(index+1).padStart(2,'0')}</span>{group.title}</a>)}
-  </nav>}
-  {groups.map(group => <section class="hh-document" id={`hh-${group.id}`} aria-labelledby={`hh-title-${group.id}`}>
-    <header class="hh-document-heading">
-      <h4 id={`hh-title-${group.id}`}>{group.title}</h4>
-      <p>{group.credit}</p>
-      {group.people.length > 0 && <div class="hh-group-people"><ProjectPeople people={group.people} /></div>}
-    </header>
-    {group.id === 'the-veil' && <nav class="hh-index" aria-label="Explore The Veil">
-      <a href="#hh-the-veil-14">Renders</a><a href="#hh-veil-development-34">Sketches + spatial studies</a><a href="#hh-the-veil-19">Plans + section</a><a href="#hh-the-veil-references">References + case studies</a>
-    </nav>}
-    {group.id === 'unveil' && <nav class="hh-index" aria-label="Explore UNVEIL"><a href="#hh-unveil-space">Renders</a><a href="#hh-unveil-plan">Plans + sections + diagrams</a></nav>}
-    {(group.id === 'the-veil' ? [
-      {id:'design',title:'The Veil · design proposal',blocks:group.blocks.filter(block => block.presentation === 'design')},
-      {id:'references',title:'References + case studies gallery',blocks:group.blocks.filter(block => block.presentation === 'reference')},
-      {id:'background',title:'Original brief + early research',blocks:group.blocks.filter(block => block.presentation === 'background')}
-    ] : [{id:'design',title:'',blocks:group.blocks}]).map(collection => <div class:list={['hh-collection',`hh-collection--${collection.id}`]} id={`hh-${group.id}-${collection.id}`}>
-      {collection.id === 'references' && <div class="hh-copy hh-gallery-intro"><h5>{collection.title}</h5><p>Precedents, mood boards and research collected during the development of The Veil. These images are reference material, not drawings of the Habersham Hall proposal. Named projects retain their source attribution; unattributed references are not assigned to the proposal team.</p></div>}
-      <details class="hh-collection-content" open={collection.id === 'design'}>
-        <summary>{collection.id === 'design' ? 'Design sequence' : collection.title}</summary>
-    {collection.blocks.map(block => <section class:list={['hh-block',block.images.length===0 && 'hh-block--text']} id={`hh-${block.id}`}>
-      <div class="hh-block-copy">
-        <h5>{block.title}</h5>
-        <div class="hh-copy">{block.paragraphs.map(paragraph => <p>{paragraph}</p>)}</div>
+<div class="hh-stage" data-hh-stage={stage} id={group.id === 'combined-studio' ? 'hh-float' : undefined}>
+  <section class="hh-document" id={`hh-${group.id}`} aria-label={group.title}>
+    <div class="hh-intro">
+      <div class="hh-abstract">
+        <h4>Abstract</h4>
+        <p>{group.abstract}</p>
+        <ProjectPeople people={group.id === 'combined-studio' ? studio : group.people} faculty={faculty} />
       </div>
-      {block.slider ? <HabershamRenderSlider title={group.title} images={block.images} /> : block.images.length > 0 && <div class:list={['hh-image-grid',block.images.length===1 && 'hh-image-grid--single',block.images.length>2 && 'hh-image-grid--many',block.id==='veil-development-34' && 'hh-image-grid--sketches']}>
-        {block.images.map(picture => <figure class:list={['hh-figure',picture.height>picture.width && 'hh-figure--portrait','fullWidth' in picture && picture.fullWidth && 'hh-figure--full']}>
-          <a class="hh-open" href={picture.src} data-hh-open aria-label={`Enlarge ${picture.label} · ${picture.sourceLabel}`}>
-            <img src={picture.src} width={picture.width} height={picture.height} alt={`${picture.label} · ${picture.sourceLabel}`} loading="lazy" decoding="async" />
-          </a>
-          <figcaption>{picture.sourceLabel}{block.images.length>1 && ` · image ${picture.image}`}</figcaption>
-        </figure>)}
-      </div>}
-    </section>)}
-      </details>
+      <div class="hh-intro-slider" id={`hh-${primaryRender.id}`}>
+        <HabershamRenderSlider title={group.title} images={pictures} />
+      </div>
+    </div>
+    <nav class="hh-material-tags" aria-label={`${group.title} supporting material`}>
+      {collections.map((collection,index) => <a href={`#hh-${group.id}-${collection.id}`} aria-current={index === 0 ? 'true' : undefined}>{collection.title}</a>)}
+    </nav>
+    {collections.map(collection => <div class="hh-collection" id={`hh-${group.id}-${collection.id}`} aria-label={collection.title} role="region">
+    {stage === 2 && collection.id === 'systems' ? <HabershamSystems blocks={collection.blocks} /> : collection.blocks.map(block => {
+      const sheets = stage === 2 && collection.id === 'drawings';
+      const study = stage === 2 && collection.id === 'studies';
+      return <section class:list={['hh-block', study && 'hh-design-study',
+        block.images.length === 0 && 'hh-block--text',
+        stage < 2 && collection.id === 'sketches' && 'hh-proposal-study']}
+        id={`hh-${block.id}`} aria-label={sheets ? block.title : undefined}>
+        {!sheets && <div class="hh-block-copy">
+          <h5>{block.title}</h5>
+          <div class="hh-copy">{block.paragraphs.map(paragraph => <p>{paragraph}</p>)}</div>
+          {'pillars' in block && block.pillars && <ol class="hh-pillar-key" aria-label="Design pillars">
+            {block.pillars.map(pillar => <li><strong>{pillar.title}</strong> — {pillar.text}</li>)}
+          </ol>}
+        </div>}
+        {block.images.length > 0 && <div class:list={['hh-image-grid',block.images.length === 1 && 'hh-image-grid--single']}
+          id={block.id === 'system-final-03' ? 'hh-system-final-pillars' : undefined}>
+          {block.images.map(picture => <figure class:list={['hh-figure',picture.height > picture.width && 'hh-figure--portrait','fullWidth' in picture && picture.fullWidth && 'hh-figure--full']}>
+            <a class="hh-open" href={picture.src} data-hh-open aria-label={`Enlarge ${picture.label} · ${picture.sourceLabel}`}>
+              <img src={picture.src} width={picture.width} height={picture.height} alt={`${picture.label} · ${picture.sourceLabel}`} loading="lazy" decoding="async" />
+            </a>
+            {!sheets && !study && <figcaption>{stage < 2 && collection.id === 'sketches' ? picture.label : picture.sourceLabel + (block.images.length > 1 ? ` · image ${picture.image}` : '')}</figcaption>}
+          </figure>)}
+        </div>}
+      </section>;
+    })}
     </div>)}
-  </section>)}
+  </section>
   <dialog class="hh-viewer" aria-label="Habersham presentation image">
     <div class="hh-viewer-bar">
       <p class="hh-viewer-caption" aria-live="polite"></p>
@@ -79,6 +84,38 @@ const groups = section.groups.filter(group => !proposalId || group.id === propos
     document.querySelectorAll<HTMLElement>('.hh-stage').forEach(root => {
       if (root.dataset.ready) return;
       root.dataset.ready = 'true';
+      const tags = [...root.querySelectorAll<HTMLAnchorElement>('.hh-material-tags a')];
+      const panels = [...root.querySelectorAll<HTMLElement>('.hh-collection')];
+      const select = (panel: HTMLElement) => {
+        panels.forEach(item => { item.hidden = item !== panel; });
+        tags.forEach(tag => {
+          if (tag.hash === '#' + panel.id) tag.setAttribute('aria-current', 'true');
+          else tag.removeAttribute('aria-current');
+        });
+      };
+      const panelForHash = () => document.getElementById(location.hash.slice(1))?.closest<HTMLElement>('.hh-collection');
+      const syncHash = () => {
+        const panel = panelForHash();
+        if (panel && panels.includes(panel)) {
+          select(panel);
+          const target = document.getElementById(location.hash.slice(1));
+          if (target instanceof HTMLDetailsElement) {
+            const topic = target.closest<HTMLDetailsElement>('.hh-system-topic');
+            if (topic) topic.open = true;
+            target.open = true;
+          }
+        }
+      };
+      select(panels[0]);
+      syncHash();
+      window.addEventListener('hashchange', syncHash);
+      document.addEventListener('astro:before-swap', () => window.removeEventListener('hashchange', syncHash), {once:true});
+      tags.forEach((tag,index) => tag.addEventListener('click', event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        select(panels[index]);
+        history.replaceState(history.state, '', tag.hash);
+      }));
       const dialog = root.querySelector<HTMLDialogElement>('dialog')!;
       const picture = dialog.querySelector<HTMLImageElement>('.hh-viewer-image img')!;
       const caption = dialog.querySelector<HTMLElement>('.hh-viewer-caption')!;
@@ -104,7 +141,7 @@ const groups = section.groups.filter(group => !proposalId || group.id === propos
           event.preventDefault();
           opener = link;
           const slider = link.closest('[data-hh-slider]');
-          const collection = slider ?? link.closest('.hh-collection') ?? root;
+          const collection = slider ?? link.closest('.hh-system') ?? link.closest('.hh-collection') ?? root;
           links = Array.from(collection.querySelectorAll<HTMLAnchorElement>('[data-hh-open]')).filter(item => slider || !item.closest('[data-hh-slider]'));
           show(links.indexOf(link));
           dialog.showModal();
@@ -131,72 +168,74 @@ const groups = section.groups.filter(group => !proposalId || group.id === propos
   /* A quiet reading surface; all changes are confined to Habersham. */
   :global([data-project-id="habersham-hall"] .project-chapters .ch-card) { background:transparent; box-shadow:none; }
   :global([data-project-id="habersham-hall"] .project-chapters .ch-card__inner) { background:transparent; }
-  .hh-stage { max-width:1080px; margin-inline:auto; padding:24px 0 56px; min-width:0; }
-  .hh-stage-heading { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:16px; margin-bottom:24px; }
-  .hh-eyebrow { margin:0; font-size:12px; line-height:1.5; color:var(--_tokens---color--muted); }
-  .hh-credit { max-width:100%; }
-  .hh-credit summary { cursor:pointer; font-size:12px; line-height:1.5; min-height:44px; display:flex; align-items:center; text-decoration:underline; text-underline-offset:4px; }
-  .hh-credit :global(.project-team) { padding:16px 0; }
+  .hh-stage { padding:24px 0 56px; min-width:0; }
+  .hh-document, .hh-intro-slider { scroll-margin-top:96px; }
+  .hh-intro { display:grid; gap:24px; align-items:start; }
+  .hh-abstract, .hh-intro-slider { min-width:0; }
+  .hh-abstract h4 { font-size:var(--_tokens---type--micro); font-weight:400; color:var(--_tokens---color--muted); margin:0 0 12px; }
+  .hh-abstract p { margin:0; font-size:var(--_tokens---type--reading); line-height:var(--_tokens---leading--reading); }
+  .hh-abstract :global(.project-team) { padding:12px 0; }
+  .hh-material-tags { display:flex; flex-wrap:wrap; gap:8px; padding:20px 0; margin:24px 0; border-block:1px solid var(--_tokens---color--line-soft); }
+  .hh-material-tags a { display:inline-flex; align-items:center; padding:6px 14px; min-height:36px; border:1px solid var(--_tokens---color--line-soft); border-radius:var(--_tokens---radius--pill); color:inherit; text-decoration:none; font-size:var(--_tokens---type--micro); }
+  .hh-material-tags a[aria-current] { background:var(--_tokens---color--fg); color:var(--_tokens---color--bg); }
+  .hh-collection[hidden] { display:none; }
+  @media (min-width: 700px) {
+    .hh-intro { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  }
   :global([data-project-id="habersham-hall"] .project-team__initials) { background:#d3d3d3; color:#383838; }
-  .hh-story,.hh-copy { max-width:62ch; }
-  .hh-story p,.hh-copy p { font-size:16px; line-height:1.8; margin:0 0 20px; overflow-wrap:anywhere; text-wrap:pretty; }
-  .hh-story { margin-bottom:32px; }
-  .hh-index { display:flex; flex-wrap:wrap; column-gap:28px; row-gap:4px; margin:24px 0 48px; }
-  .hh-index a { display:flex; align-items:center; gap:8px; min-height:44px; padding:8px 0; color:inherit; text-decoration:underline; text-decoration-color:var(--_tokens---color--line-soft); text-underline-offset:6px; font-size:13px; line-height:1.5; box-sizing:border-box; }
-  .hh-index a:hover { text-decoration-color:currentColor; }
-  .hh-index a span { color:var(--_tokens---color--muted); font-size:11px; }
-  .hh-document { border-top:1px solid var(--_tokens---color--line-soft); padding:56px 0 24px; scroll-margin-top:96px; }
-  .hh-document-heading { margin:0 0 28px; }
-  h4 { font-size:clamp(32px,4vw,52px); line-height:1.1; letter-spacing:-.035em; font-weight:500; margin:0 0 14px; }
-  .hh-document-heading p,figcaption { font-size:12px; line-height:1.6; color:var(--_tokens---color--muted); }
-  .hh-document-heading p { margin:0; }
-  .hh-group-people { margin-top:20px; }
-  .hh-group-people :global(.project-team) { padding:0; }
+  .hh-copy { max-width:62ch; }
+  .hh-copy p { font-size:var(--_tokens---type--reading); line-height:1.8; margin:0 0 20px; overflow-wrap:anywhere; text-wrap:pretty; }
   .hh-block { margin:0 0 64px; scroll-margin-top:96px; }
   .hh-block:last-child { margin-bottom:32px; }
   .hh-block--text { max-width:62ch; margin-bottom:36px; }
   .hh-block-copy { margin-bottom:24px; }
-  .hh-stage[data-hh-stage="2"] :is(.hh-story,.hh-copy,.hh-block--text) { max-width:none; }
-  .hh-stage[data-hh-stage="2"] :is(.hh-story,.hh-copy) { column-count:2; column-gap:32px; column-fill:balance; }
-  .hh-stage[data-hh-stage="2"] :is(.hh-story,.hh-copy) p { font-size:var(--_tokens---type--reading); line-height:var(--_tokens---leading--reading); margin-bottom:14px; orphans:3; widows:3; }
+  .hh-stage[data-hh-stage="2"] :is(.hh-copy,.hh-block--text) { max-width:none; }
+  .hh-stage[data-hh-stage="2"] .hh-copy { column-count:2; column-gap:32px; column-fill:balance; }
+  .hh-stage[data-hh-stage="2"] .hh-copy p { font-size:var(--_tokens---type--reading); line-height:var(--_tokens---leading--reading); margin-bottom:14px; orphans:3; widows:3; }
+  .hh-stage[data-hh-stage="2"] .hh-design-study .hh-copy { column-count:1; }
+  .hh-pillar-key { list-style:decimal outside; padding-left:1.5em; margin:18px 0 0; font-size:var(--_tokens---type--reading); line-height:var(--_tokens---leading--reading); }
+  .hh-pillar-key li { display:list-item; padding-left:.25em; margin-top:5px; }
+  .hh-pillar-key li::marker, .hh-pillar-key strong { font-weight:500; }
+  .hh-design-study { display:grid; gap:12px 24px; align-items:start; }
+  .hh-stage[data-hh-stage="2"] .hh-design-study .hh-block-copy { margin:0; }
+  @media (min-width: 700px) {
+    .hh-design-study { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  }
   .hh-stage[data-hh-stage="2"] .hh-block--text { margin-bottom:28px; }
   .hh-stage[data-hh-stage="2"] .hh-block-copy { margin-bottom:16px; }
-  h5 { font-size:20px; line-height:1.4; letter-spacing:-.015em; font-weight:500; margin:0 0 14px; text-wrap:balance; }
+  h5 { font-size:var(--_tokens---type--small); line-height:1.4; letter-spacing:-.015em; font-weight:500; margin:0 0 14px; text-wrap:balance; }
   .hh-image-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:32px 24px; align-items:start; }
   .hh-image-grid--single { grid-template-columns:1fr; }
-  .hh-image-grid--sketches { grid-template-columns:1fr; }
+  .hh-proposal-study { margin-bottom:36px; }
+  .hh-proposal-study .hh-open { background:transparent; }
+  .hh-proposal-study .hh-copy p { font-size:var(--_tokens---type--reading); line-height:var(--_tokens---leading--reading); }
+  .hh-proposal-study .hh-block-copy { margin-bottom:12px; }
+  @media (min-width: 700px) {
+    :is(#hh-veil-development-45, #hh-unveil-entry-study) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:24px; align-items:center; }
+  }
   .hh-image-grid--single .hh-figure--portrait { width:min(100%,640px); }
   .hh-figure--full { grid-column:1 / -1; }
   .hh-figure--full.hh-figure--portrait { width:min(100%,760px); justify-self:center; }
   figure { min-width:0; margin:0; }
   .hh-open { display:block; background:#fff; min-height:44px; }
   .hh-open img { display:block; width:100%; height:auto; }
-  figcaption { margin-top:10px; }
+  figcaption { margin-top:10px; font-size:var(--_tokens---type--micro); line-height:1.6; color:var(--_tokens---color--muted); }
   .hh-collection { scroll-margin-top:96px; }
-  .hh-collection--design > details > summary { display:none; }
-  .hh-collection-content > summary { min-height:44px; padding:16px 0; margin-bottom:32px; cursor:pointer; font-size:14px; line-height:1.6; border-top:1px solid var(--_tokens---color--line-soft); }
-  .hh-gallery-intro { padding-top:32px; margin-bottom:16px; border-top:1px solid var(--_tokens---color--line-soft); }
-  .hh-collection--references .hh-image-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
-  .hh-collection--references h5,.hh-collection--background h5 { font-size:17px; }
   .hh-viewer { width:min(1400px,calc(100vw - 24px)); max-width:none; max-height:calc(100dvh - 24px); padding:20px; border:1px solid var(--_tokens---color--line-soft); color:var(--_tokens---color--fg); background:var(--_tokens---color--bg); box-sizing:border-box; }
   .hh-viewer::backdrop { background:rgb(0 0 0 / .85); }
   .hh-viewer-bar,.hh-viewer-nav { display:flex; align-items:center; gap:12px; justify-content:space-between; }
-  .hh-viewer-caption { font-size:13px; line-height:1.6; margin:0; overflow-wrap:anywhere; }
+  .hh-viewer-caption { font-size:var(--_tokens---type--micro); line-height:1.6; margin:0; overflow-wrap:anywhere; }
   .hh-viewer-image { margin:20px 0; }
   .hh-viewer-image img { display:block; width:100%; max-height:calc(100dvh - 230px); object-fit:contain; }
-  .hh-viewer button,.hh-viewer-nav a { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; box-sizing:border-box; padding:8px 12px; font:inherit; font-size:13px; color:inherit; background:none; border:1px solid var(--_tokens---color--line-soft); border-radius:var(--_tokens---radius--pill); cursor:pointer; }
+  .hh-viewer button,.hh-viewer-nav a { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; box-sizing:border-box; padding:8px 12px; font:inherit; font-size:var(--_tokens---type--micro); color:inherit; background:none; border:1px solid var(--_tokens---color--line-soft); border-radius:var(--_tokens---radius--pill); cursor:pointer; }
   .hh-viewer button:disabled { opacity:.35; cursor:default; }
   :is(a,button,summary):focus-visible { outline:2px solid currentColor; outline-offset:4px; }
-  @media (max-width: 1023.98px) { .hh-collection--references .hh-image-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
   @media (max-width: 699.98px) {
-    .hh-stage[data-hh-stage="2"] :is(.hh-story,.hh-copy) { column-count:1; }
+    .hh-stage[data-hh-stage="2"] .hh-copy { column-count:1; }
     .hh-stage { padding:12px 0 32px; }
-    .hh-document { padding-top:36px; }
-    .hh-story p,.hh-copy p { font-size:15px; line-height:1.75; }
-    .hh-index { column-gap:20px; margin-bottom:32px; }
+    .hh-copy p { line-height:1.75; }
     .hh-block { margin-bottom:40px; }
-    .hh-image-grid,.hh-collection--references .hh-image-grid { grid-template-columns:1fr; gap:24px; }
+    .hh-image-grid { grid-template-columns:1fr; gap:24px; }
     .hh-viewer { padding:12px; }
-    .hh-viewer-caption { font-size:12px; }
   }
 </style>

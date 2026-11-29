@@ -26,6 +26,9 @@ import UnionPierDocumentation from '../../components/UnionPierDocumentation.astr
 import UnionPierPortfolio from '../../components/UnionPierPortfolio.astro';
 import SkadoogeeCote from '../../components/SkadoogeeCote.astro';
 import ProjectPeople from '../../components/ProjectPeople.astro';
+import '../../styles/habersham-intro.css';
+import HabershamReferences from '../../components/HabershamReferences.astro';
+import HabershamStudioStructure from '../../components/HabershamStudioStructure.astro';
 import HabershamStage from '../../components/HabershamStage.astro';
 import { PEOPLE } from '../../data/people';
 import { projectSites } from '../../data/project-sites';
@@ -35,7 +38,7 @@ import Arrow from '../../components/Arrow.astro';
 
 export async function getStaticPaths() {
   const projects = await getCollection('projects');
-  return projects.filter(p => p.id !== 'virtual-gods' && p.id !== 'the-powerhouse' && p.id !== 'scad-design-built').map(p => ({
+  return projects.filter(p => p.id !== 'archidex' && p.id !== 'virtual-gods' && p.id !== 'the-powerhouse' && p.id !== 'scad-design-built').map(p => ({
     params: { slug: p.id },
     props: { project: p },
   }));
@@ -664,13 +667,21 @@ const logoFor = (url: string): { src: string; mono: boolean } | null => {
 
       {isPortraits && hasImages && <PortraitContactSheet images={allImages} names={allImages.map(cardNameFromUrl)} />}
 
-      {data.designBrief && <DesignProjectBrief {...data.designBrief} prominent={['skadoogee', 'union-pier-charleston', 'tower-of-the-quiet-witness', 'karshid-resort-and-homestay', 'siddharth-municipal-general-hospital', 'mumbai-masshousing', 'habersham-hall'].includes(project.id)} siteProjectId={projectSites[project.id] && project.id !== 'union-pier-charleston' ? project.id : undefined} sideBySide={project.id === 'union-pier-charleston'} people={people} faculty={people.filter(isProfessor)}>{project.id === 'union-pier-charleston' && <GongSlider slot="media" name={data.name} figures={data.leadFigures ?? []} showCaption />}</DesignProjectBrief>}
+      {project.id === 'habersham-hall' && data.designBrief && <div class="hh-intro-sections">
+        <DesignProjectBrief {...data.designBrief} prominent people={people} faculty={people.filter(isProfessor)}>
+          <HabershamStudioStructure slot="background-detail" />
+        </DesignProjectBrief>
+        <HabershamReferences />
+      </div>}
+
+      {data.designBrief && project.id !== 'habersham-hall' && <DesignProjectBrief {...data.designBrief} prominent={['skadoogee', 'union-pier-charleston', 'tower-of-the-quiet-witness', 'karshid-resort-and-homestay', 'siddharth-municipal-general-hospital', 'mumbai-masshousing'].includes(project.id)} siteProjectId={projectSites[project.id] && project.id !== 'union-pier-charleston' ? project.id : undefined} sideBySide={project.id === 'union-pier-charleston'} people={people} faculty={people.filter(isProfessor)}>{project.id === 'union-pier-charleston' && <GongSlider slot="media" name={data.name} figures={data.leadFigures ?? []} showCaption />}
+      </DesignProjectBrief>}
 
       {project.id === 'union-pier-charleston' && <><UnionPierPortfolio /><details class="up-documentation-references"><summary>Full drawing set: 111 drawings in 11 chapters</summary><UnionPierDocumentation /></details><details class="up-documentation-references"><summary>Design references and material studies</summary><UnionPierResearch /></details></>}
 
       <!-- NON-ORIGINAL-CARD PAGES: chapter dropdowns (when defined) or Design & Making -->
       {project.id !== 'virtual-gods' && !isOriginalCardPage && (data.chapters?.length ?? 0) > 0 && (
-        <div class:list={["project-chapters", (data.category as { id?: string })?.id === 'academic' && "project-chapters--academic", chapterTabs && "project-chapters--tabs is-all", chapterTabs && (data as any).chapterNav === 'scroll' && "project-chapters--scroll"]}>
+        <div class:list={["project-chapters", (data.category as { id?: string })?.id === 'academic' && "project-chapters--academic", chapterTabs && "project-chapters--tabs is-all", chapterTabs && project.id === 'habersham-hall' && "project-chapters--pinned-tabs", chapterTabs && (data as any).chapterNav === 'scroll' && "project-chapters--scroll"]}>
           {/* Two or more chapters read as tabs: a numbered row, one chapter
               on screen. A single chapter keeps its dropdown. */}
           {chapterTabs && (
@@ -726,7 +737,7 @@ const logoFor = (url: string): { src: string; mono: boolean } | null => {
               <div class="ch-card__body">
                 <div class="ch-card__inner">
                   <div class="project-chapter__body" set:html={ch.body} />
-                  {project.id === 'habersham-hall' && <HabershamStage stage={chIdx} />}
+                  {project.id === 'habersham-hall' && <HabershamStage stage={chIdx} studio={people} faculty={people.filter(isProfessor)} />}
                 </div>
               </div>
             </section>
@@ -2473,6 +2484,37 @@ const logoFor = (url: string): { src: string; mono: boolean } | null => {
   .project-chapters--tabs .project-chapter-tab__n {
     font-size: inherit;
     opacity: 0.6;
+  }
+  .project-chapters--pinned-tabs {
+    --proposal-nav-top: 0px;
+    --proposal-tab-height: 60px;
+  }
+  @media (min-width: 1024px) {
+    .project-chapters--pinned-tabs { --proposal-nav-top: var(--_tokens---layout--dock); }
+  }
+  .project-chapters--pinned-tabs .project-chapter-tabs {
+    position: sticky;
+    top: var(--proposal-nav-top);
+    z-index: 6;
+    padding-block: 8px;
+    background: var(--_tokens---color--bg);
+    border-bottom: 1px solid var(--_tokens---color--line-soft);
+  }
+  .project-chapters--academic.project-chapters--pinned-tabs .project-chapter-tabs__list {
+    gap: clamp(3px, 0.8vw, 8px);
+  }
+  .project-chapters--academic.project-chapters--pinned-tabs .project-chapter-tab {
+    font-size: var(--_tokens---type--small);
+    min-height: 44px;
+    padding: 6px clamp(6px, 1vw, 16px);
+  }
+  .project-chapters--academic.project-chapters--pinned-tabs .project-chapter-tab--all {
+    width: 44px;
+    padding: 0;
+  }
+  .project-chapters--pinned-tabs .project-chapter,
+  .project-chapters--pinned-tabs :global(.hh-stage [id]) {
+    scroll-margin-top: calc(var(--proposal-nav-top) + var(--proposal-tab-height) + 8px);
   }
   /* chapterNav: 'scroll' — the tab row pinned under the top bar (54px on a
      wide page; the bar docks to the foot below 1024, so there it pins to the
@@ -6996,7 +7038,16 @@ const logoFor = (url: string): { src: string; mono: boolean } | null => {
         p.classList.toggle('is-open', on);
         p.querySelector('.ch-card__header')?.setAttribute('aria-expanded', String(on));
       };
+      const pinnedTabs = wrap.querySelector<HTMLElement>('.project-chapters--pinned-tabs > .project-chapter-tabs');
+      if (pinnedTabs) {
+        const measureTabs = () => wrap.style.setProperty('--proposal-tab-height', pinnedTabs.offsetHeight + 'px');
+        measureTabs();
+        new ResizeObserver(measureTabs).observe(pinnedTabs);
+      }
       const select = (tab: HTMLButtonElement) => {
+        const readingBelowTabs = pinnedTabs && tab.getAttribute('aria-selected') !== 'true'
+          && wrap.getBoundingClientRect().top < pinnedTabs.getBoundingClientRect().top;
+
         const n = tab.dataset.ch;
         tabs.forEach(t => t.setAttribute('aria-selected', String(t === tab)));
         panels.forEach(p => p.classList.toggle('is-active', n === 'all' || p.dataset.ch === n));
@@ -7012,6 +7063,9 @@ const logoFor = (url: string): { src: string; mono: boolean } | null => {
           else if (r > row.scrollLeft + row.clientWidth) row.scrollLeft = r - row.clientWidth;
         }
         refreshFixedHead();
+        if (readingBelowTabs) {
+          panels.find(p => p.classList.contains('is-active'))?.scrollIntoView({ block: 'start', behavior: 'instant' });
+        }
       };
       /* chapterNav: 'scroll' — every chapter stays open and the row
          navigates by scrolling: a tap goes to its chapter, and the

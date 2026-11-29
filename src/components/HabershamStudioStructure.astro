@@ -1,0 +1,130 @@
+---
+const phases = [
+  { label: 'Four teams', review: { letter: 'A', title: 'First review', outcome: 'UNVEIL and Metamorphosis advanced.' }, groups: [
+    { name: 'The Veil', image: 'studio-circles/the-veil', view: 'Empty exhibition courtyard beneath rose-glazed catwalks' },
+    { name: 'Prism', image: 'studio-circles/prism', view: 'Courtyard framed by translucent volumes' },
+    { name: 'The Oasis', image: 'studio-circles/the-oasis', view: 'Planted courtyard beside the historic masonry' },
+    { name: 'Aurora', image: 'studio-circles/aurora', view: 'Shaded walkway beneath the courtyard canopy' },
+  ] },
+  { label: 'Two teams', review: { letter: 'B', title: 'Second review', outcome: 'An auditorium and rising seas shaped Float.' }, groups: [
+    { name: 'UNVEIL', image: 'studio-circles/unveil', view: 'Courtyard stair behind suspended screens' },
+    { name: 'Metamorphosis', image: 'studio-circles/metamorphosis', view: 'Undulating canopy above the planted courtyard' },
+  ] },
+  { label: 'One team', groups: [
+    { name: 'Float', image: 'studio-circles/float', view: 'Central auditorium steps and a glass-railed bridge over a blue water channel' },
+  ] },
+];
+---
+<section class="studio" id="studio-structure" aria-label="Studio Structure diagram">
+  <div class="studio-flow" aria-label="Studio proposals from four teams to one" role="group">
+    {phases.map((phase, i) => <><div class="phase" role="group" aria-label={phase.label}>
+      <div class="nodes">
+        {phase.groups.map(group => <a class="node" href={`/images/habersham-hall/${group.image}.webp`} data-view={group.view} aria-label={`View ${group.name} render`}>
+          <img src={`/images/habersham-hall/${group.image}.webp`} alt={group.view} loading="lazy" decoding="async" />
+          <span>{group.name}</span>
+        </a>)}
+      </div>
+    </div>
+    {phase.review && <div class="review">
+      <svg class="hh-studio-wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        {(i === 0 ? [12.5,37.5,62.5,87.5] : [25,75]).map(y => <path d={`M0,${y} H4 C13,${y} 14,50 24,50 H50`}/>)}
+        {(i === 0 ? [25,75] : [50]).map(y => <path d={`M50,50 H76 C86,50 87,${y} 96,${y} H100`}/>)}
+      </svg>
+      <span class="review-dot" aria-label={phase.review.title}>{phase.review.letter}</span>
+    </div>}
+    </>)}
+  </div>
+  <dl class="review-key" aria-label="Studio reviews">
+    {phases.map(({review}) => review && <div>
+      <dt><span class="key-letter">{review.letter}</span> {review.title}</dt>
+      <dd>{review.outcome}</dd>
+    </div>)}
+  </dl>
+  <dialog aria-label="Studio proposal render preview">
+    <div class="viewer">
+      <button class="close" type="button">Close</button>
+      <img class="preview" alt="" />
+      <div class="controls">
+        <button data-step="-1" aria-label="Previous proposal">←</button>
+        <span aria-live="polite"></span>
+        <button data-step="1" aria-label="Next proposal">→</button>
+      </div>
+    </div>
+  </dialog>
+</section>
+<script>
+  function initStudio() {
+    const root = document.querySelector<HTMLElement>('#studio-structure');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = 'true';
+    const dialog = root.querySelector('dialog')!;
+    const nodes = [...root.querySelectorAll<HTMLAnchorElement>('.node')];
+    const preview = dialog.querySelector('img')!;
+    const caption = dialog.querySelector('.controls span')!;
+    let index = 0;
+    function show(next: number) {
+      index = (next + nodes.length) % nodes.length;
+      const node = nodes[index];
+      preview.src = node.href;
+      preview.alt = node.dataset.view ?? '';
+      caption.textContent = `${node.textContent?.trim()} · ${index + 1} / ${nodes.length}`;
+    }
+    nodes.forEach((node, i) => node.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      show(i);
+      dialog.showModal();
+    }));
+    dialog.querySelector('.close')!.addEventListener('click', () => dialog.close());
+    dialog.querySelectorAll<HTMLButtonElement>('[data-step]').forEach(button =>
+      button.addEventListener('click', () => show(index + Number(button.dataset.step))));
+    dialog.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      event.stopPropagation();
+      show(index + (event.key === 'ArrowLeft' ? -1 : 1));
+    });
+  }
+  initStudio();
+  document.addEventListener('astro:page-load', initStudio);
+</script>
+<style>
+  .studio { width:100%; min-width:0; margin-top:12px; container-type:inline-size; scroll-margin-top:96px; }
+  .studio-flow {
+    --disc:clamp(19px, 4.3cqw, 34px);
+    --wire:color-mix(in srgb, currentColor 58%, transparent);
+    display:grid; grid-template-columns:max-content minmax(22px,1fr) max-content minmax(22px,1fr) max-content;
+    width:100%; min-width:0; aspect-ratio:5 / 1; min-height:calc(4 * (var(--disc) + 3px));
+    font-size:var(--_tokens---type--micro); line-height:1.2;
+  }
+  .phase, .nodes { display:grid; min-width:0; }
+  .nodes { grid-auto-rows:1fr; align-items:center; }
+  .node { display:flex; align-items:center; width:100%; color:inherit; text-decoration:none; }
+  .node img { display:block; flex:none; width:var(--disc); aspect-ratio:1; object-fit:contain; }
+  .node span { background:var(--_tokens---color--bg); padding-inline:3px; }
+  .node:hover span, .node:focus-visible span { text-decoration:underline; }
+  .phase:has(+ .review) .node {
+    background:linear-gradient(var(--wire),var(--wire)) right center / calc(100% - var(--disc)) 1px no-repeat;
+  }
+  .review { position:relative; min-width:0; }
+  .hh-studio-wires { position:absolute; inset:0; width:100%; height:100%; fill:none; stroke:var(--wire); pointer-events:none; }
+  .hh-studio-wires path { vector-effect:non-scaling-stroke; }
+  .review-dot, .key-letter {
+    display:inline-grid; place-items:center; width:1.55em; height:1.55em;
+    border-radius:50%; font-size:var(--_tokens---type--ultrathin); line-height:1; font-weight:500;
+    background:var(--_tokens---color--fg); color:var(--_tokens---color--bg);
+  }
+  .review-dot { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); }
+  .review-key { display:grid; gap:6px; margin:14px 0 0; font-size:var(--_tokens---type--micro); line-height:1.45; }
+  .review-key > div { position:relative; padding-left:23px; }
+  dt { display:inline; font-size:inherit; font-weight:500; margin-right:.4em; }
+  .key-letter { position:absolute; left:0; top:0; }
+  dd { display:inline; margin:0; font-size:inherit; }
+  dialog { margin:auto; padding:16px; width:min(88vw, 66vh, 600px); border:1px solid var(--_tokens---color--line-soft); background:var(--_tokens---color--bg); color:var(--_tokens---color--fg); }
+  dialog::backdrop { background:rgb(0 0 0 / .72); }
+  .viewer { display:grid; gap:8px; }
+  .preview { display:block; width:100%; aspect-ratio:1; object-fit:cover; }
+  .close { justify-self:end; }
+  .controls { display:flex; align-items:center; justify-content:space-between; font-size:var(--_tokens---type--micro); }
+  dialog button { font:inherit; color:inherit; background:transparent; border:0; cursor:pointer; min-width:44px; min-height:44px; }
+</style>

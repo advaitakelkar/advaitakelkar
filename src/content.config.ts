@@ -66,6 +66,8 @@ const pages = defineCollection({
   }),
 });
 
+const galleryViews = z.array(z.object({ image: z.string(), caption: z.string(), alt: z.string() }));
+
 const projects = defineCollection({
   loader: glob({ pattern: '**/*.yaml', base: './src/content/projects' }),
   schema: z.object({
@@ -92,6 +94,12 @@ const projects = defineCollection({
       abstract: z.string(),
       hypothesis: z.string().optional(),
       brief: z.string().optional(),
+      coverViews: galleryViews.optional(),
+      coverFilm: z.object({ src: z.string(), poster: z.string(), label: z.string() }).optional(),
+      background: z.object({
+        text: z.string(), views: galleryViews, anchor: z.string().optional(),
+        sections: z.array(z.object({ title: z.string(), paragraphs: z.array(z.string()) })).optional(),
+      }).optional(),
     }).optional(),
     description: z.any().optional(),
     collaborator: z.string().optional(),

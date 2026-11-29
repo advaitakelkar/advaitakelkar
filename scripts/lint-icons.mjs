@@ -40,6 +40,7 @@ const EXEMPT_CLASSES = [
   'rr__ring',            // renders-template dwell countdown, same as the others
   'ph__svg',             // /powerhouse EV charging map — geometry generated from data
   'bm__ring',            // BOM MUM timeline ring — geometry generated from data
+  'hh-studio-wires',     // Habersham studio team diagram
   'bm__pop-svg',         // BOM MUM population chart
 ];
 
