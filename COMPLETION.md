@@ -1135,3 +1135,91 @@ while keeping phone, tablet and desktop reading and navigation usable.
 - At Adi's request, Proposal 3 body copy now uses the 14px reading token, 1.6 line height, two balanced columns with a 32px gap, full available text width and tighter paragraph/section spacing. Below 700px it returns to one column.
 - Changes are scoped to stage 3; source wording, images, headings and Proposals 1/2 remain unchanged. Source stage data still matches HEAD.
 - pnpm check passed. Browser verified 14px type, column transitions and no horizontal overflow at 320, 390, 699, 700, 834 and 1366px. Reviewed the Double skin — buffer desktop layout. No publication.
+
+### 2026-11-29 — Habersham Hall cover slider (local)
+
+- Added two AI-assisted courtyard rerenders to the Abstract. The Veil uses the midterm page 16 view, and UNVEIL uses the seventh perspective. Both original views remain in the proposal galleries.
+- The cover sits beside the Abstract at desktop widths and directly below it on smaller screens. The site map follows with the Brief and studio credits.
+- Verified both slide controls, captions, image decoding, map dimensions and horizontal fit at 320, 390, 834, 1024 and 1440 px. The production build and site integrity checks passed.
+
+### 2026-11-29 — The Veil and UNVEIL perspective galleries (local)
+
+- Rerendered five additional views from The Veil and six from UNVEIL. The two earlier cover renders also appear in their respective galleries. Each slide carries its proposal and AI-assisted attribution, with the original record retained in sourceImages.
+- Selected an unoccupied version of the upward Interstice view to keep the steel catwalk and masonry legible.
+- Verified all six Veil slides and seven UNVEIL slides, including the enlarged images, at 1440 px and 390 px. Production build and site integrity checks passed.
+
+### 2026-11-29 — Combined studio perspective slider (local)
+
+- Grouped six existing section, courtyard and auditorium views into a slider after the Combined studio project overview. The programme diagram and construction drawing sheets retain their original sections.
+- All three proposal sliders show two images at widths of 700 px and above and one on mobile. The counter reflects the visible range.
+- Checked the layouts at 390, 699, 700 and 1440 px, along with slide navigation and enlargement. The production build and site integrity check passed.
+
+### 2026-11-29 — Habersham full-width Brief (local)
+
+- Removed the Habersham page map. The Brief now spans the content width below the Abstract and cover slider. The Abstract and cover sit side by side from 700 px and stack on phones.
+- Checked the rendered Brief width, map removal and cover position at seven viewport widths from 320 to 1440 px. The production build and site audit passed.
+
+### 2026-11-29 — Habersham proposal introductions and material tags (local)
+
+- The chapter tabs and headers use The Veil, UNVEIL and Float. Each proposal opens with a written abstract and the existing render slider beside it from 700 px. The abstract precedes the slider on phones.
+- Rendered sections join the perspective sliders. Supporting material is filtered within each proposal using tags for its available content. Original drawings, references and studio credits are retained.
+- Verified all three chapter selections, layouts, tag filters, render navigation and enlargement at 390, 700 and 1440 px. The production build and site integrity checks passed.
+
+### 2026-11-29 — Habersham proposal column alignment (local)
+
+- Removed the centered width limit from The Veil, UNVEIL and Float. Abstracts, sliders and tag rows now align with their chapter headers. Each intro uses equal columns from 700 px, with one full slide in the right column, and stacks on phones.
+- Verified left and right edges, column widths and slider navigation for all three proposals at seven widths from 320 to 1920 px. Site checks passed.
+
+### 2026-11-29 — The Veil background (local)
+
+- Condensed the early pavilion brief into one sentence under Background, immediately before the proposal Abstract. The previous background link now opens this introduction. Verified the heading order on desktop and mobile.
+- Background now occupies its own row above the proposal intro, with the original Threshold Atelier image on the left and the short text on the right. Both rows use equal columns from 700 px and stack on mobile. Verified at 390, 700 and 1440 px.
+
+### 2026-11-29 — Habersham project Background and existing-building photos (local)
+
+- Moved Background below the main team credits and above the proposal tabs. It uses the main Abstract layout and slideshow controls. The previous Veil background fragment points to the relocated text.
+- Used six existing photographs from the Mac project’s 04 Renders/Final images folder. In slide order, the source files are Habersham Hall_0.jpg, Courtyard.jpg, Courtyard Cell.jpg, Cells Inside View.jpg, Large Window Perspective.jpg and Dome View.jpg. The site serves resized WebP copies.
+- Verified all six slides, section order and alignment with the Abstract at 390, 700 and 1440 px. Site checks passed.
+- Final photo selection from Adi’s four screenshots plus the street exterior, in display order: Habersham Hall_0.jpg, Courtyard.jpg, Upper Level Window.jpg, Entrance Corner.jpg and Courtyard Cell.jpg. Verified this exact five-slide sequence at 390, 700 and 1440 px.
+
+### 2026-11-29 — Habersham Studio Structure and Background photo edits (local)
+
+- Added a four-to-two-to-one studio diagram below Background and above the proposal tabs. Seven square previews open a browsable gallery. Team labels and images follow the studio presentations. Shared connectors describe the sequence without assigning undocumented team memberships.
+- Added Adi’s account of consultations with SCAD’s design group and Paula Wallace, the auditorium brief and sea-level-rise research before Float.
+- Background uses separate AI-assisted edits of the five selected photographs, beginning with the street exterior. Each slide identifies the edit in its caption.
+- Verified the Studio Structure layout and gallery at 320, 390, 700 and 1440 px, the five-photo slider at 390, 700 and 1440 px, and the production build and integrity checks.
+- The Studio Structure introduction now sits below Background in the left column beside the photographs. The diagram spans the project width, with labeled landmarks for the first review and the second review’s auditorium and sustainability brief. Verified section alignment, review order and gallery navigation at 320, 390, 700 and 1440 px.
+- Replaced the seven diagram previews with separate photorealistic circular renderings using ImageGen, each with two people for scale. Float uses Adi’s blue bridge-and-water-channel image. Optimized WebPs preserve transparent corners, and the local export contains 1024 px transparent PNGs. Proposal names sit to the right of the circles. Verified gallery navigation and label placement at 320, 390, 700 and 1440 px, plus the production build and integrity checks.
+
+### 2026-11-29 — Archidex sourced from its own repo (local)
+
+- Archidex now lives in the private repo `advaitakelkar/archidex` at `~/Dev/Archidex`. `pnpm sync:website` there copies the deck into this repo: `src/data/archidex.ts` and `public/images/archidex/`. Do not edit those by hand.
+- The Archidex page reads its card images from `/images/archidex/`. The eight images are copies of the Habersham Hall extracted files, which stay where they are for the Habersham page.
+- `pnpm check` passed with no missing references. All eight card images load on the local page. Not committed or published.
+
+### 2026-11-30 — Reading System v2: line-length cap and heading weights (local)
+
+- Added `--cols--cap-2` (two columns of about 69 characters). The two-column prose on Powerhouse (abstract), SCAD Design Built (chapter text), Habersham (stage 2 copy) and About (bio) now starts at 1024 px and stops widening at that cap. Below 1024 px these blocks read as one column capped at `--measure--wide`.
+- Heading weights follow the size scale: Powerhouse chapter titles and About card titles are 500 at 42 px, chapter card titles are 600 at 20 px. Tracking tokens added where headings had none.
+- Measured at 834, 1024, 1440 and 1920 px: these blocks run 56–72 characters per line (were up to 96). Lint passes. `pnpm check` and the responsive audit were not run. Not done: third column, Knuth-Plass, the 13 px chapter text in `[slug].astro`.
+- Hyphenation is on for reading prose only (the shared editorial rule in `tokens.css`): words of 7+ letters, 3 before and 3 after the break, at most 2 hyphenated lines in a row. Headings and UI are unchanged. On SCAD Design Built, 17 of 867 long words break at 1440 px and 35 at 390 px, with no horizontal overflow. Checked in the in-app browser only, not Safari or Firefox.
+
+### 2026-11-30 — Filter tags as hashtags that open Quick Search (local)
+
+- Every filter value (year, place, status, studio, category, discipline) is written as `#CamelCase` with no pill, with a space between tags: project mastheads (`ProjectHeader.astro`) and project cards (`ProjectStackCard.astro`). `src/lib/hashtag.ts` writes the text; the shared look is `.hashtag` in `tokens.css`. No arrow: a hovered or focused tag goes bold and italic (final, after several passes with Adi on 2026-11-30).
+- A click puts the plain value into the footer Quick Search and opens the matches over the bar on the same page (project and category pages). The Database keeps filtering its own list. Where the bar is not on screen, the tag's link falls back to `/projects?q=`.
+- Checked at 1440 px on Habersham Hall, Academic and the Database; lint passes. Not checked on phones, and not covered by the responsive audit run earlier the same day. Unchanged: About skill pills, Database discipline picker, Quick Search suggestion pills.
+- Checks on the build made before the hashtag work: `pnpm check` passed (97 pages, 0 missing references). `pnpm audit:responsive` failed, 1056 cases: no horizontal overflow, 11 failures, all `project-skadoogee` at every width (`smallReading: 10`). The 10 are the `.skd-cote__metric` lines, set at the code size (11–12 px) but matched by the contract's `.skd-cote__list p` reading selector (14 px floor). Not touched by the reading-system or hashtag edits. Open. The hashtag change still needs its own build and audit.
+- Home hero text (`.home-intro__desc`) is Inter at the reading size, not Spectral, and is no longer hyphenated; it left the shared editorial rule in `tokens.css` and is styled in `index.astro`. Adi's call, 2026-11-30.
+- Home slider facts (year, place, category, discipline) are hashtags too and open Quick Search on click.
+- Home hero balance: shut shows the greeting with Read more beside the links alone; open shows three paragraphs written to about the same length (8/9/8 lines at 1440 px, 7/7/7 at 1920, 11/11/12 at 1024). The archive description moved inside Read more. Copy edits: "Like my work, this archive doesn't keep things in boxes" moved from `home.yaml` intro 2 to the archive paragraph as "Like my work, it doesn't keep things in boxes"; "Glad you're here." moved from intro 1 to the start of the archive paragraph; intro 2 now says "Wander through this archive freely". Shut, from 700 px up, the greeting and links are one run of text in two balanced CSS columns with Read more under the first: 6/6 lines at 700 px, 5/5 at 834, 5/4 at 1024, 4/3 at 1280 and 1440, 3/2 at 1920 (an odd line count leaves one line of difference).
+- Second run, build of 16:06 on 2026-11-30: `pnpm check` passed (97 pages, 0 missing references) and `pnpm audit:responsive` passed all 1056 cases with no horizontal overflow. The Skadoogee failure is fixed in the contract (`.skd-cote__list p:not(.skd-cote__metric)`). This build has the hashtags in their arrow-on-hover form; it predates the hero font change, the slider hashtags, the arrow removal and the hero balance, which need one more build and audit before publishing.
+- No serif on the site (Adi, 2026-11-30): `--_tokens---font--editorial` now points at the Inter stack, so all reading prose is Inter; IBM Plex Mono stays for labels, tags and code. Spectral's `@font-face` rules remain for an easy revert; its preload was removed from `Base.astro`. At 1440 px the long-form prose now runs 56–67 characters per line (Inter is wider than Spectral at the same em widths), so a few single-column blocks sit just under 60.
+- Project card description (`.project-card__intro` in `ProjectStackCard.astro`) is at the reading size, 16 px regular, down from the lead size (up to 20 px, weight 500). The same line on project detail pages is unchanged.
+- Third run, build of 16:35 on 2026-11-30: `pnpm check` passed (97 pages, 0 missing references) and `pnpm audit:responsive` passed all 1056 cases, no horizontal overflow. Covers everything logged above for 2026-11-30 except the project card description size, which was edited after that build. Standing, not failing: clipped blocks at 320 px (two project card descriptions, Union Pier slider track) and tap targets under 44 px on Work at 1024 px.
+- Location maps are off site-wide (Adi, 2026-11-30): `[slug].astro` no longer passes `siteProjectId`, so `ProjectSiteMap` renders nowhere (was Skadoogee and Tower of Quiet Witness; Habersham and Union Pier were already off). Component, data and docs are kept. The Powerhouse thesis maps are untouched. With the right column empty, `DesignProjectBrief` now puts Brief beside Abstract from 700 px whenever there is no cover, film, pictures or map; checked on Skadoogee, Tower, Karshid, Mumbai Masshousing and Union Pier at 1440 px and Skadoogee at 390 px.
+- Featured slider set by Adi, 2026-11-30 (`featured:` flags in the project YAML): Unplugged, Scarpin, Virtual Gods, SHLF, Dhal Ni Pol, Architect x Architects, Deleuze and Guattari, SCAD Design Built, Union Pier, Habersham Hall. Removed: Hybrid Media, Barley and Bun, GONG, CARLO, Jude Bakery, RFLCT, EPISODE Powai, SOCIAL Malad, UTT, CONCRT, Simulation Animation and Visualisation, SOCIAL South City Mall. The live `/admin` list still returns permission denied on a public read, so these YAML flags are what the site uses.
+- Slider titles with set line breaks (`SLIDER_TITLE_LINES` in `index.astro`): Union Pier / Redevelopment, Deleuze and / Guattari, SCAD Design / Built. Stored as text with a newline and `white-space: pre-line`, because the title scramble rewrites the title as plain text.
+- Slider films (`SLIDER_FILMS` in `index.astro`): Habersham Hall, SCAD Design Built and Deleuze and Guattari play their film (muted, looping, not preloaded) while their slide is centred, over a poster of the film's proportions; other slides' films pause. Reduced-motion users get the poster only. Checked at 1440 px: Habersham's film played and stopped when the slider moved on. Not checked on phones or in a build.
+- Slider films are now five-second clips (supersedes the full-film note above): `public/featured/<id>.mp4` and a first-frame `.jpg` poster, cut with ffmpeg, muted, about 0.15–1.35 MB each. Sources and start times: Powerhouse film v15 from 70.8 s (aerial), Union Pier film from 45 s (proposal aerial), Habersham film from 9 s (The Veil), SCAD Twelve Spaces from 0 s, Deleuze reel from 0 s. The Powerhouse is featured (`featured: true`); it has no `coverImage`, so the slider accepts a film poster in its place. Featured is now 11.
+- Slider timing: film slides stay 5 s, stills 3 s, and the countdown ring follows (`--dwell`). Two fixes found on the way: the scroll watcher no longer flips back to the slide being left mid-move, and the countdown is no longer restarted when the slider's own move settles (that had made every slide run long). Measured over one 40 s pass at desktop width: stills 3.0 s, films 5.0–5.1 s, all five films played, no flip-backs.

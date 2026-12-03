@@ -9,6 +9,7 @@
  * moment anything else rendered a card.
  */
 import Icon from './Icon.astro';
+import { toHashtag } from '../lib/hashtag';
 import { isProjectLocked, visibleProjectImages } from '../lib/content';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -181,12 +182,11 @@ const scrubImgs = workMain !== undefined
             {metaParts.map((m) => (
               <button
                 type="button"
-                class="project-card__meta-item project-card__filter-pill"
+                class="project-card__meta-item project-card__filter-pill hashtag tap-44"
                 data-filter-value={String(m.val)}
-                title={`Show only ${m.val}`}
+                title={`Search ${m.val}`}
               >
-                <span class="project-card__meta-val">{m.val}</span>
-                <Icon name="arrow" />
+                <span class="project-card__meta-val">{toHashtag(m.val)}</span>
               </button>
             ))}
           </div>
@@ -202,13 +202,12 @@ const scrubImgs = workMain !== undefined
           ].filter((x) => x.label).map(({ label, axis }) => (
             <button
               type="button"
-              class="project-card__filter-pill"
+              class="project-card__filter-pill hashtag tap-44"
               data-axis={axis}
               data-filter-value={String(label)}
-              title={`Show only ${label}`}
+              title={`Search ${label}`}
             >
-              <span>{label}</span>
-              <Icon name="arrow" />
+              <span>{toHashtag(label)}</span>
             </button>
           ))}
         </div>
@@ -299,75 +298,55 @@ const scrubImgs = workMain !== undefined
   }
 
   .project-card__stack-name {
-    font-size: clamp(2rem, 1.375rem + 3.5vw, 4rem); /* between --type--medium and --type--big */
-    font-weight: var(--_tokens---weight--base);
-    letter-spacing: -0.01em;
-    /* A project name is never truncated, at any width — it is the one field
-       every tier has to deliver in full. `nowrap` + ellipsis used to cut 16
-       of 50 names at 390px and still clipped the longest four on desktop
-       ("TOQW Tower of Quiet Witness"). Two lines at full scale instead. */
+    font-size: var(--_tokens---type--card-title);
+    font-weight: var(--_tokens---weight--card-title);
+    line-height: var(--_tokens---leading--tight);
+    letter-spacing: var(--_tokens---tracking--title);
     white-space: normal;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
     color: var(--_tokens---color--fg);
-    transition: opacity var(--_tokens---motion--base) ease;
+    transition: color var(--_tokens---motion--base) ease;
     margin: 0;
   }
 
-  /* ── Protected vs live projects ──────────────────────────────────────
-     A locked project is still listed — the point is that it exists, not
-     that it is readable — so the whole card recedes rather than only its
-     title. Before this, muting stopped at the name and the intro, summary
-     and pills below it were rendered at full strength, so a protected card
-     read as live from the second line down.
-
-     Carried on the text, not the card, so the border and background keep
-     the list's rhythm and a locked row does not punch a hole in it. The
-     arrow stays more legible than the copy: it is the one thing you can
-     still act on. */
   .project-card.is-locked .project-card__stack-name,
   .project-card.is-locked .project-card__intro,
   .project-card.is-locked .project-card__desc,
   .project-card.is-locked .project-card__bottom-bar {
-    /* 0.6, not lower: #111 at 0.6 on the card grey is ~4.9:1, just over AA.
-       At 0.32 a locked row was ~2.4:1 and 40 of 52 rows read as blank. */
-    opacity: 0.6;
-    transition: opacity var(--_tokens---motion--base) ease;
+    color: var(--_tokens---color--muted);
+    transition: color var(--_tokens---motion--base) ease;
   }
 
   .project-card.is-locked .project-card__pill {
-    opacity: 0.55;
+    color: var(--_tokens---color--muted);
   }
-  /* Muted is lighter as well as fainter: grey at a semibold weight still
-     reads as emphasis, so a locked row drops to the light weight. */
-  .project-card.is-locked .project-card__stack-name,
-  .project-card.is-locked .project-card__intro {
+  /* Muted is lighter on the large title (30–56px) where light strokes hold;
+     small intro stays regular for crisp legibility. */
+  .project-card.is-locked .project-card__stack-name {
     font-weight: var(--_tokens---weight--light);
   }
+  .project-card.is-locked .project-card__intro {
+    font-weight: var(--_tokens---weight--regular);
+  }
 
-  /* Selected from the keyboard reads as hovered: the arrow keys are the
-     pointer when there is no mouse on the list. */
   .project-card.is-locked.is-keyboard-selected .project-card__stack-name,
   .project-card.is-locked.is-keyboard-selected .project-card__intro,
   .project-card.is-locked.is-keyboard-selected .project-card__desc,
-  .project-card.is-locked.is-keyboard-selected .project-card__bottom-bar {
-    opacity: 0.85;
-  }
+  .project-card.is-locked.is-keyboard-selected .project-card__bottom-bar,
   .project-card.is-locked.is-keyboard-selected .project-card__pill {
-    opacity: 1;
+    color: var(--_tokens---color--fg);
   }
 
   @media (hover: hover) {
     .project-card.is-locked:hover .project-card__stack-name,
     .project-card.is-locked:hover .project-card__intro,
     .project-card.is-locked:hover .project-card__desc,
-    .project-card.is-locked:hover .project-card__bottom-bar {
-      opacity: 0.85;
-    }
+    .project-card.is-locked:hover .project-card__bottom-bar,
     .project-card.is-locked:hover .project-card__pill {
-      opacity: 1;
+      color: var(--_tokens---color--fg);
     }
 }
 
@@ -448,13 +427,15 @@ const scrubImgs = workMain !== undefined
     box-sizing: border-box;
   }
 
+  /* The card's one-line description sits at the reading size (16px), not the
+     lead size: under a large title the lead read as a second headline. */
   .project-card__intro {
-    font-size: var(--_tokens---type--small);
-    font-weight: var(--_tokens---weight--base);
-    line-height: 1.4; /* slightly tighter */
+    font-size: var(--_tokens---type--reading);
+    font-weight: var(--_tokens---weight--regular);
+    line-height: 1.45;
     color: var(--_tokens---color--muted);
     margin: 0;
-    max-width: 62ch;
+    max-width: var(--_tokens---measure--sans);
   }
 
   .project-card__desc {
@@ -463,7 +444,7 @@ const scrubImgs = workMain !== undefined
     line-height: 1.55;
     color: var(--_tokens---color--muted);
     margin: 0;
-    max-width: 62ch;
+    max-width: var(--_tokens---measure--sans);
     opacity: 0.85;
   }
 
@@ -621,64 +602,22 @@ const scrubImgs = workMain !== undefined
     flex-wrap: nowrap;
     gap: var(--_tokens---pill-gap);
     flex: 0 0 auto;
-    font-weight: var(--_tokens---weight--light);
+    font-weight: var(--_tokens---weight--regular);
   }
 
-  /* One pill spec for all three axes — bucket, studio and discipline are the
-     same kind of object, so they get the same object's styling. On the house
-     tokens (xs padding, the mid border that holds against body text) rather
-     than the hand-rolled values this used to carry. */
-  /* All six are the same object and now the same control: every value on the
-     row filters the list to the projects that share it. One spec, on the
-     house tokens, with the arrow that means "this goes somewhere". */
+  /* The look is the shared .hashtag (tokens.css): #Name and an arrow, no pill. */
   .project-card__filter-pill,
   .project-card__meta-item {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--_tokens---pill-gap--xs);
-    color: var(--_tokens---color--muted);
-    background: color-mix(in srgb, var(--_tokens---color--fg) 5%, transparent);
-    border: var(--_tokens---pill-border--mid);
-    border-radius: var(--_tokens---radius--pill);
-    padding: var(--_tokens---pill-pad--xs);
-    font-family: inherit;
-    font-size: var(--_tokens---type--ultrathin);
-    font-weight: var(--_tokens---weight--light);
-    line-height: 1.1;
     white-space: nowrap;
     cursor: pointer;
-    /* Ultrathin label, so the small step on the arrow scale. */
     --icon-size: var(--_tokens---arrow--sm);
-    transition: background-color var(--_tokens---motion--base) ease,
-                border-color var(--_tokens---motion--base) ease,
-                color var(--_tokens---motion--base) ease;
   }
 
   .project-card__filter-pill svg,
   .project-card__meta-item svg {
     flex-shrink: 0;
-    opacity: 0.55;
-    transition: opacity var(--_tokens---motion--base) ease;
   }
 
-  @media (hover: hover) {
-    .project-card__filter-pill:hover,
-    .project-card__meta-item:hover {
-      background-color: var(--_tokens---color--fg);
-      color: var(--_tokens---color--bg);
-      border-color: var(--_tokens---color--fg);
-    }
-    .project-card__filter-pill:hover svg,
-    .project-card__meta-item:hover svg {
-      opacity: 1;
-    }
-}
-
-  .project-card__filter-pill:focus-visible,
-  .project-card__meta-item:focus-visible {
-    outline: 2px solid var(--_tokens---color--fg);
-    outline-offset: 2px;
-  }
 
   .project-card__metaline {
     display: flex;
@@ -851,10 +790,10 @@ const scrubImgs = workMain !== undefined
        pill the title's size and 1em means what it says: the same arrow as
        the section headings on About, which is the same object. */
     .project-card__pill {
-      font-size: var(--_tokens---type--medium);
+      font-size: var(--_tokens---type--medium); font-weight: var(--_tokens---weight--title);
     }
     .project-card__stack-name {
-      font-size: var(--_tokens---type--medium);
+      font-size: var(--_tokens---type--medium); font-weight: var(--_tokens---weight--title);
       line-height: 1.2;
       white-space: nowrap;
       display: block;
@@ -909,8 +848,6 @@ const scrubImgs = workMain !== undefined
 
     .project-card__filter-pill,
     .project-card__meta-item {
-      padding: 3px 7px;
-      gap: 3px;
       font-size: var(--_tokens---type--ultrathin); /* the floor — 9px was below it (AUDIT-3 #5) */
     }
 }
@@ -1025,8 +962,6 @@ const scrubImgs = workMain !== undefined
     .project-cards-container .project-card__meta-item {
       font-size: var(--_tokens---type--ultrathin);
       line-height: normal;
-      padding: 2px 8px;
-      gap: 4px;
     }
   }
 </style>

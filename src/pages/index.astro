@@ -7,6 +7,7 @@ import PageLayout from '../layouts/PageLayout.astro';
 import Footer from '../components/Footer.astro';
 import { realText, publicFileExists, isProjectLocked } from '../lib/content';
 import Arrow from '../components/Arrow.astro';
+import { toHashtag } from '../lib/hashtag';
 
 // PDF links only render once the files actually exist in public/
 const hasCv = publicFileExists('/Adi-Advaita-Kelkar-CV-Sept-2026.pdf');
@@ -18,17 +19,29 @@ const allProjects = await getCollection('projects');
 const home = await getEntry('pages', 'home');
 const homeTagline = home?.data.tagline ?? 'Architectural Designer';
 const homeIntro = home?.data.intro ?? [];
-const intro0 = homeIntro[0] ?? "Hey, I'm Adi (Advaita Kelkar), an architectural designer from Mumbai, currently at SCAD in Savannah, USA. I work across architecture, interiors, and urban design, plus everything in between: computation, sculpture, graphic design, product. To me these aren't separate pursuits; they're one way of seeing the world. Always curious, always making. Glad you're here.";
+const intro0 = homeIntro[0] ?? "Hey, I'm Adi (Advaita Kelkar), an architectural designer from Mumbai, currently at SCAD in Savannah, USA. I work across architecture, interiors, and urban design, plus everything in between: computation, sculpture, graphic design, product. To me these aren't separate pursuits; they're one way of seeing the world. Always curious, always making.";
 // The intro's first full sentence, shown on its own while the intro is shut.
 const introLead = intro0.split(/(?<=[.!?])\s+(?=[A-Z])/)[0];
-const intro1 = homeIntro[1] ?? "I'm an architect at heart. I think in systems, in how many parts come together to form a coherent whole. Designing, ideating, prototyping, making, documenting: each is a different medium for the same architectural way of thinking. Like my work, this archive doesn't keep things in boxes. Wander through it freely, and you'll notice forms, materials, and ideas recur and evolve from one project to the next.";
+const intro1 = homeIntro[1] ?? "I'm an architect at heart. I think in systems, in how many parts come together to form a coherent whole. Designing, ideating, prototyping, making, documenting: each is a different medium for the same architectural way of thinking. Wander through this archive freely, and you'll notice forms, materials, and ideas recur and evolve from one project to the next.";
+
+// Featured projects that have a film: the slide plays a five-second clip of
+// it (muted, looping) while it is the centred slide, and stays for those five
+// seconds. Clips and their first-frame posters are cut from the project films
+// into public/featured/<project id>.mp4 / .jpg (about 1 MB each). The poster
+// has the clip's proportions and stands in as the slide's picture, so the
+// photo-fit maths below stay right; it also lets a project with a film but no
+// coverImage (The Powerhouse) be featured.
+const SLIDER_FILM_IDS = ['the-powerhouse', 'union-pier-charleston', 'habersham-hall', 'scad-design-built', 'deleuze-guattari'];
+const SLIDER_FILMS: Record<string, { src: string; poster: string }> = Object.fromEntries(
+  SLIDER_FILM_IDS.map((id) => [id, { src: `/featured/${id}.mp4`, poster: `/featured/${id}.jpg` }]),
+);
 
 // Featured slider. Every project that COULD be featured (a cover, not
 // locked) ships as a slide; which ones show is decided on the page from the
 // live list /admin writes (lib/featured.ts), with `featured:` in the YAML as
 // the fallback. Sorted by numbr.
 const featured = allProjects
-  .filter(p => p.data.coverImage && !isProjectLocked(p.id))
+  .filter(p => (p.data.coverImage || SLIDER_FILMS[p.id]) && !isProjectLocked(p.id))
   .sort((a, b) => (a.data.numbr ?? 999) - (b.data.numbr ?? 999));
 
 // Resolve a category relationship → its display name
@@ -41,6 +54,15 @@ const tagMap = Object.fromEntries(allTags.map(t => [t.id, t.data.name]));
 
 // Studio tags get a pill in the bottom-left; everything else is a normal tag
 const STUDIO = { 'studio-823': 'Studio 823', 'faizan-khatri': 'FKD Workshop' };
+
+// Slider titles that break where Adi wants them, not wherever the words fall.
+// Each entry is the title's lines, top to bottom. Titles not listed here wrap
+// word by word as before.
+const SLIDER_TITLE_LINES: Record<string, string[]> = {
+  'union-pier-charleston': ['Union Pier', 'Redevelopment'],
+  'deleuze-guattari': ['Deleuze and', 'Guattari'],
+  'scad-design-built': ['SCAD Design', 'Built'],
+};
 
 function getWords(name: string): string[] {
   return name.trim().split(/\s+/).filter(Boolean);
@@ -83,7 +105,9 @@ function getWords(name: string): string[] {
         </div>
         <div class="home-intro__column home-intro__column--contact">
           <p class="home-intro__desc">
-            This is the living archive of my design work: everything I design, draw, research, and make, gathered in one place.
+            {/* The archive's description is part of what Read more opens: shut, this
+                column is the links alone, the same length as the greeting. */}
+            <span class="home-intro__archive">Glad you're here. This is the living archive of my design work: everything I design, draw, research, and make, gathered in one place. Like my work, it doesn't keep things in boxes. </span>
             Reach me at <span class="intro-email-row"><a href="mailto:advaitakelkar@gmail.com" class="intro-inline-link">advaitakelkar@gmail.com</a><button class="intro-copy-email" id="intro-copy-email" title="Copy email" aria-label="Copy email address"><Icon name="copy" class="intro-copy-icon" /><Icon name="check" class="intro-check-icon" /></button></span>.
             Find me on <a href="https://linkedin.com/in/advaita-kelkar" target="_blank" rel="noopener" class="intro-inline-link">LinkedIn<Arrow class="intro-arrow" /></a>, <a href="https://instagram.com/advaitakelkar" target="_blank" rel="noopener" class="intro-inline-link">Instagram<Arrow class="intro-arrow" /></a>, <a href="https://github.com/advaitakelkar" target="_blank" rel="noopener" class="intro-inline-link">GitHub<Arrow class="intro-arrow" /></a>, <a href="https://instagram.com/3xpmnts" target="_blank" rel="noopener" class="intro-inline-link">3xpmnts<Arrow class="intro-arrow" /></a>, and <a href="https://instagram.com/archv.in" target="_blank" rel="noopener" class="intro-inline-link">ARCHV<Arrow class="intro-arrow" /></a>.
             Download {hasCv && <><a href="/Adi-Advaita-Kelkar-CV-Sept-2026.pdf" target="_blank" rel="noopener" class="intro-inline-link">Resume<Arrow class="intro-arrow" /></a> and </>}<PortfolioStatus />.
@@ -120,12 +144,13 @@ function getWords(name: string): string[] {
               >
                 {/* Mobile: project name above the photo */}
                 <div class="home-slider__mobile-head" aria-hidden="true">
-                  <span class="home-slider__name-mobile">{p.data.name}</span>
+                  <span class="home-slider__name-mobile" data-text={SLIDER_TITLE_LINES[p.id]?.join('\n')}>{p.data.name}</span>
                 </div>
                 {/* image + captions scoped together so captions position relative to this area */}
                 <div class="home-slider__image-area">
                   <div class="home-slider__image-wrap">
-                    <img src={p.data.coverImage} alt={p.data.name} loading={i === 0 ? 'eager' : 'lazy'} />
+                    <img src={SLIDER_FILMS[p.id]?.poster ?? p.data.coverImage} alt={p.data.name} loading={i === 0 ? 'eager' : 'lazy'} />
+                    {SLIDER_FILMS[p.id] && <video class="home-slider__film" src={SLIDER_FILMS[p.id].src} poster={SLIDER_FILMS[p.id].poster} muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>}
                   </div>
                   {/* Mobile: arrow + timer ring floats over the photo's top-right corner */}
                   <span class="home-slider__arrow-mobile" aria-hidden="true">
@@ -140,6 +165,11 @@ function getWords(name: string): string[] {
                       <div class="home-slider__top">
                         <div class="home-slider__head">
                           {(() => {
+                            const setLines = SLIDER_TITLE_LINES[p.id];
+                            // Set lines are plain text with a newline between them, kept by
+                            // white-space: pre-line. The scramble rewrites the title as plain
+                            // text, so a break made of spans would not survive it.
+                            if (setLines) return <span class="home-slider__name home-slider__name--lines" data-text={setLines.join('\n')}>{setLines.join('\n')}</span>;
                             const words = getWords(p.data.name);
                             return (
                               <span class="home-slider__name">
@@ -162,7 +192,7 @@ function getWords(name: string): string[] {
                           <ul class="home-slider__facts">
                             {[p.data.year, p.data.location, p.data.category && catName(p.data.category.id), otherTags[0] && (tagMap[otherTags[0]] || otherTags[0])]
                               .filter(Boolean)
-                              .map((v) => <li class="home-slider__pill">{v}</li>)}
+                              .map((v) => <li class="home-slider__pill hashtag" data-qs={String(v)} title={`Search ${v}`}>{toHashtag(v)}</li>)}
                           </ul>
                         </div>
                         <span class="home-slider__arrow" aria-hidden="true">
@@ -183,7 +213,7 @@ function getWords(name: string): string[] {
                   <ul class="home-slider__mobile-pills">
                     {[p.data.year, p.data.location, p.data.category && catName(p.data.category.id), otherTags[0] && (tagMap[otherTags[0]] || otherTags[0])]
                       .filter(Boolean)
-                      .map((v) => <li class="home-slider__pill">{v}</li>)}
+                      .map((v) => <li class="home-slider__pill hashtag" data-qs={String(v)} title={`Search ${v}`}>{toHashtag(v)}</li>)}
                   </ul>
                 </div>
                 {/* Mobile: one row under the photo —
@@ -275,7 +305,7 @@ function getWords(name: string): string[] {
     slide._scr = setInterval(() => {
       let out = '';
       for (let i = 0; i < text.length; i++) {
-        out += text[i] === ' ' ? ' '
+        out += (text[i] === ' ' || text[i] === '\n') ? text[i]
           : (frame >= settle[i] ? text[i]
              : SCRAMBLE_CHARS[Math.floor(Math.random() * SCRAMBLE_CHARS.length)]);
       }
@@ -363,6 +393,12 @@ function getWords(name: string): string[] {
         if (activeSlide) activeSlide.classList.remove('is-active');
         activeSlide = slide;
         slide.classList.add('is-active');
+        // Only the centred slide's film plays; the rest stop and keep their poster.
+        const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        track.querySelectorAll('.home-slider__film').forEach((v) => {
+          if (!still && slide.contains(v)) v.play().catch(() => {});
+          else v.pause();
+        });
         scrambleName(slide);
         alignNav();
       }
@@ -389,8 +425,19 @@ function getWords(name: string): string[] {
       track.querySelectorAll('.home-slider__slide').forEach(s =>
         s.addEventListener('mouseenter', () => scrambleName(s)));
 
+      // While the slider is moving itself to a slide, the scroll watcher below
+      // must not decide which slide is centred: caught mid-move it picks the
+      // one being left, flips back to it and restarts its countdown.
+      let moving = false, movingTimer;
       function goTo(i, smooth = true) {
         current = (i + n) % n;
+        if (smooth) {
+          moving = true;
+          clearTimeout(movingTimer);
+          // Released when the scroll really ends; the timer is only the
+          // fallback for browsers without scrollend.
+          movingTimer = setTimeout(() => { moving = false; }, 2000);
+        }
         center(realAt(current), smooth);
         updateDots(current);
         activate(realAt(current));
@@ -439,11 +486,14 @@ function getWords(name: string): string[] {
       // a slide navigates to the project. Only "reduce motion" disables it.
       function startAuto() {
         if (reduceMotion) return;
-        clearInterval(timer);     // never stack a second timer
+        clearTimeout(timer);      // never stack a second timer
         restartRing();
-        timer = setInterval(advance, 3000);
+        // A slide with a film stays for the film's five seconds, the rest for three.
+        const dwell = () => (realAt(current)?.querySelector('.home-slider__film') ? 5000 : 3000);
+        const tick = () => { advance(); timer = setTimeout(tick, dwell()); };
+        timer = setTimeout(tick, dwell());
       }
-      function stopAuto()  { clearInterval(timer); }
+      function stopAuto()  { clearTimeout(timer); }
 
       // Start centered on the real first slide (last/next slides peek at edges).
       requestAnimationFrame(() => { center(realAt(0), false); activate(realAt(0)); });
@@ -493,9 +543,10 @@ function getWords(name: string): string[] {
         }
       });
 
+      track.addEventListener('scrollend', () => { moving = false; clearTimeout(movingTimer); });
       track.addEventListener('scroll', () => {
         scheduleFit(); // update clip-path in real-time as user swipes/scrolls
-        if (jumping) return;
+        if (jumping || moving) return;
         clearTimeout(settleTimer);
         settleTimer = setTimeout(() => {
           const slides = Array.from(track.querySelectorAll('.home-slider__slide'));
@@ -517,12 +568,16 @@ function getWords(name: string): string[] {
             updateDots(realIdx);
             activate(realAt(realIdx));
             setTimeout(() => { jumping = false; }, 60);
+            startAuto(); // swipe settled — the loop resumes from this slide
           } else if (realIdx !== current || activeSlide !== slides[bi]) {
             current = realIdx;
             updateDots(realIdx);
             activate(slides[bi]);
+            startAuto(); // swipe settled — the loop resumes from this slide
           }
-          startAuto(); // swipe settled — the loop resumes from this slide
+          // Settling on the slide already active (the slider's own move
+          // finishing) leaves the countdown alone: restarting it there made
+          // every slide stay longer than its time.
         }, 90);
       }, { passive: true });
     }
@@ -723,7 +778,7 @@ function getWords(name: string): string[] {
 
   .home-intro__label {
     font-size: var(--_tokens---type--medium);
-    font-weight: var(--_tokens---weight--base);
+    font-weight: var(--_tokens---weight--title);
     letter-spacing: -0.02em;
     line-height: 1.1; /* as About's and Database's titles, so the hairline lands level */
     text-transform: none;
@@ -772,12 +827,18 @@ function getWords(name: string): string[] {
     }
   }
 
+  /* The hero speaks in the sans voice (Inter), not the editorial serif, and
+     is not hyphenated. */
   .home-intro__desc {
+    font-family: var(--_tokens---font--sans);
+    font-weight: var(--_tokens---weight--regular);
     font-size: var(--_tokens---type--reading);
     line-height: var(--_tokens---leading--reading);
+    letter-spacing: var(--_tokens---tracking--reading);
+    text-wrap: pretty;
     color: var(--_tokens---color--muted);
     margin: 0;
-    max-width: var(--_tokens---measure--reading);
+    max-width: var(--_tokens---measure--sans);
   }
 
 
@@ -969,6 +1030,21 @@ function getWords(name: string): string[] {
     background: transparent;
   }
 
+  /* A film slide stays five seconds, so its countdown ring runs five too. */
+  .home-slider__slide:has(.home-slider__film) { --dwell: 5s; }
+
+  /* A featured film sits exactly over its poster and is fitted the same way. */
+  .home-slider__image-wrap { position: relative; }
+  .home-slider__film {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    pointer-events: none;
+  }
+
   .home-slider__image-wrap img {
     width: 100%;
     height: 100%;
@@ -999,10 +1075,13 @@ function getWords(name: string): string[] {
     pointer-events: none;  /* clicks pass to the slide link */
   }
 
+  /* A title with set lines (SLIDER_TITLE_LINES): each line on its own row. */
+  .home-slider__name--lines { white-space: pre-line; }
+
   .home-slider__name {
     align-self: flex-start; /* top-left, at the content margin */
     font-size: var(--_tokens---type--display); /* Oversized heading */
-    font-weight: var(--_tokens---weight--base);
+    font-weight: var(--_tokens---weight--hero);
     line-height: 0.95;
     letter-spacing: -0.02em;
     min-width: 0;           /* allow it to shrink/wrap beside the facts */
@@ -1044,8 +1123,9 @@ function getWords(name: string): string[] {
     gap: clamp(16px, 3vw, 48px);
   }
 
-  /* Year, location, category, discipline — the project card's filter pills,
-     at the suggestion size. Spans, not links: the whole slide is a link. */
+  /* Year, location, category, discipline, written as hashtags like every
+     other filter tag. Not links (the whole slide is one): a click on a tag
+     is caught by the Quick Search handler in Footer.astro. */
   .home-slider__facts {
     list-style: none;
     margin: 0;
@@ -1054,13 +1134,11 @@ function getWords(name: string): string[] {
     flex-wrap: wrap;
     gap: 4px;
   }
+  /* The shared .hashtag (tokens.css) carries the look; here it keeps the
+     slide's own text colour. */
   .home-slider__pill {
-    font-size: var(--_tokens---type--ultrathin);
+    color: inherit;
     line-height: 1.4;
-    padding: 2px 8px;
-    border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
-    border-radius: var(--_tokens---radius--pill);
-    white-space: nowrap;
   }
 
 
@@ -1208,7 +1286,7 @@ function getWords(name: string): string[] {
     stroke-dashoffset: 289.03;  /* empty */
   }
   .home-slider__slide.is-active .home-slider__ring-fill {
-    animation: home-ring 3s linear forwards;
+    animation: home-ring var(--dwell, 3s) linear forwards;
   }
   @keyframes home-ring {
     from { stroke-dashoffset: 289.03; }
@@ -1316,7 +1394,7 @@ function getWords(name: string): string[] {
 
   .home-nav-row__text {
     font-size: var(--_tokens---type--big);
-    font-weight: var(--_tokens---weight--base);
+    font-weight: var(--_tokens---weight--big);
     line-height: 0.95;
     letter-spacing: -0.03em;
   }
@@ -1442,6 +1520,44 @@ function getWords(name: string): string[] {
   }
   .home-intro__body[data-intro-open] .home-intro__hi {
     display: none;
+  }
+  /* Balance. Shut: two columns of about the same length, the greeting with
+     Read more under it and the links. Open: three paragraphs written to the
+     same length, so the columns end level. The copy carries the balance
+     (pages/home.yaml and the archive sentences above); if one paragraph is
+     edited, bring the other two to the same length. */
+  .home-intro__archive { display: none; }
+  .home-intro__body[data-intro-open] .home-intro__archive { display: inline; }
+  /* Shut, from 700 up, the greeting and the links are one run of text set in
+     two balanced columns, so the two always end level whatever the width
+     (one line apart at most, when the line count is odd). The block keeps
+     the width of two of the three grid columns, and Read more sits under
+     the first. Open, the three-column grid above takes over. */
+  @media (min-width: 700px) {
+    .home-intro__body:not([data-intro-open]) {
+      display: block;
+      position: relative;
+      columns: 2;
+      column-gap: 24px;
+      column-fill: balance;
+      max-width: calc((100% - 48px) * 2 / 3 + 24px);
+      /* Room for Read more: 12px under the text, a control up to 44px tall,
+         then the panel's own 20px. */
+      padding-bottom: 76px;
+    }
+    .home-intro__body:not([data-intro-open]) .home-intro__column--hi,
+    .home-intro__body:not([data-intro-open]) .home-intro__column--contact {
+      display: contents;
+    }
+    .home-intro__body:not([data-intro-open]) .home-intro__desc {
+      display: inline;
+      max-width: none;
+    }
+    .home-intro__body:not([data-intro-open]) :global(.home-intro__more) {
+      position: absolute;
+      left: 0;
+      top: calc(100% - 64px);
+    }
   }
   /* ══ Responsive ═════════════════════════════════════════════ */
   @media (max-width: 1365.98px) {
@@ -1592,7 +1708,8 @@ function getWords(name: string): string[] {
       top: 0 !important; /* start at the top of the container's padded area */
       left: 0 !important;
       padding-left: 0 !important;
-      font-size: var(--_tokens---type--big) !important;
+      padding-right: 92px !important; /* clear the top-right prev/next step controls */
+      font-size: var(--_tokens---type--big) !important; font-weight: var(--_tokens---weight--big);
       line-height: 0.95;
       letter-spacing: -0.02em;
       width: 100% !important;
@@ -1607,7 +1724,7 @@ function getWords(name: string): string[] {
       white-space: nowrap !important;
       overflow: hidden !important;
       text-overflow: ellipsis !important;
-      font-size: var(--_tokens---type--big) !important;
+      font-size: var(--_tokens---type--big) !important; font-weight: var(--_tokens---weight--big);
       line-height: 0.95;
       letter-spacing: -0.02em;
     }

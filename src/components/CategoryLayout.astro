@@ -281,7 +281,7 @@ const peopleDividerAfter = professorCount > 0 && professorCount < categoryPeople
        below 1024px, a step smaller than every other page's title. ── */
     .category-hero-title {
       font-size: var(--_tokens---type--big);
-      font-weight: var(--_tokens---weight--base);
+      font-weight: var(--_tokens---weight--big);
       line-height: 0.95;
       letter-spacing: -0.03em;
       color: var(--_tokens---color--fg);
@@ -291,7 +291,7 @@ const peopleDividerAfter = professorCount > 0 && professorCount < categoryPeople
     @media (max-width: 1023.98px) {
       .category-hero-title {
         font-size: var(--_tokens---type--medium);
-        font-weight: var(--_tokens---weight--base);
+        font-weight: var(--_tokens---weight--title);
         line-height: 1.1;
         letter-spacing: -0.02em;
       }
@@ -382,13 +382,14 @@ const peopleDividerAfter = professorCount > 0 && professorCount < categoryPeople
       }
       .category-hero-title {
         font-size: var(--_tokens---type--medium);
-        font-weight: var(--_tokens---weight--base);
+        font-weight: var(--_tokens---weight--title);
         letter-spacing: -0.02em;
         line-height: 1.1;
       }
       .category-count {
-        font-weight: var(--_tokens---weight--light);
-        letter-spacing: 0.04em;
+        font-family: var(--_tokens---font--mono);
+        font-weight: var(--_tokens---weight--regular);
+        letter-spacing: var(--_tokens---tracking--mono);
         color: var(--_tokens---color--muted);
       }
       .category-intro-panel {
@@ -396,25 +397,19 @@ const peopleDividerAfter = professorCount > 0 && professorCount < categoryPeople
       }
     }
 
-    /* Same voice as the home three-column text: micro, muted */
+    /* Editorial voice for category narrative, capped to reading measure */
     .category-intro__desc {
-      font-size: var(--_tokens---type--micro);
-      font-weight: var(--_tokens---weight--base);
-      line-height: 1.55;
+      font-family: var(--_tokens---font--editorial);
+      font-size: var(--_tokens---type--reading);
+      font-weight: var(--_tokens---weight--regular);
+      line-height: var(--_tokens---leading--reading);
+      letter-spacing: var(--_tokens---tracking--reading);
+      max-width: var(--_tokens---measure--reading);
       color: var(--_tokens---color--muted);
       margin: 0;
-      /* Honour newlines written into the YAML copy, so a paragraph can be
-         broken where the author wants without splitting it into a second
-         intro entry — everything after intro[0] is hidden behind Read More,
-         so a split would bury half the sentence. Spaces still collapse. */
       white-space: pre-line;
     }
 
-    /* From 700 up the description is always four lines when shut, however
-       its paragraphs happen to fall: the paragraphs run on as one passage
-       and the body is clamped, so a short first paragraph is topped up from
-       the next and a long one is cut. Read More opens every paragraph in
-       full; Read Less brings it back to four. */
     @media (min-width: 1024px) {
       .category-intro__body:not(.is-expanded) {
         display: -webkit-box;
@@ -422,8 +417,9 @@ const peopleDividerAfter = professorCount > 0 && professorCount < categoryPeople
         -webkit-line-clamp: 4;
         line-clamp: 4;
         overflow: hidden;
-        font-size: var(--_tokens---type--micro);
-        line-height: 1.55;
+        font-family: var(--_tokens---font--editorial);
+        font-size: var(--_tokens---type--reading);
+        line-height: var(--_tokens---leading--reading);
       }
       .category-intro__body:not(.is-expanded) .category-intro__column,
       .category-intro__body:not(.is-expanded) .category-intro__desc {
@@ -488,18 +484,21 @@ const peopleDividerAfter = professorCount > 0 && professorCount < categoryPeople
       align-items: center;
       gap: 6px;
       font-size: var(--_tokens---type--micro);
-      font-family: var(--_tokens---font--mono);
+      font-family: var(--_tokens---font--sans);
       font-weight: var(--_tokens---weight--base);
-      letter-spacing: 0.05em;
+      letter-spacing: 0.01em;
       line-height: 1.25;
-      background-color: color-mix(in srgb, var(--_tokens---color--fg) 6%, transparent);
-      border: var(--_tokens---pill-border);
+      background-color: var(--_tokens---color--surface-tint);
+      border: var(--_tokens---pill-border--mid);
       color: var(--_tokens---color--muted);
-      padding: 4px 12px;
+      padding: 6px 14px;
       cursor: pointer;
       border-radius: var(--_tokens---radius--pill);
       white-space: nowrap;
       transition: background-color var(--_tokens---motion--base) ease, color var(--_tokens---motion--base) ease, border-color var(--_tokens---motion--base) ease;
+    }
+    @media (max-width: 1023.98px), (pointer: coarse) {
+      .cat-tab-btn { min-height: var(--_tokens---target--touch); min-width: var(--_tokens---target--touch); }
     }
     /* An outbound link drawn as a tab: same pill, no underline. */
     .cat-tab-link { text-decoration: none; }
@@ -1184,6 +1183,8 @@ const peopleDividerAfter = professorCount > 0 && professorCount < categoryPeople
           if (!pill) return;
           const value = pill.dataset.filterValue;
           if (!value) return;
+          // Quick Search answers on this page; the Database is the fallback.
+          if ((window as any).__openQuickSearch?.(value)) return;
           window.location.href = '/projects?q=' + encodeURIComponent(value);
         });
       });

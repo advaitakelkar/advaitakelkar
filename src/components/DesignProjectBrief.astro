@@ -8,9 +8,12 @@ const { coverFilm, coverViews = [], background, abstract, hypothesis, brief, pro
 // A page can pass pictures for the right-hand column (slot="media"); the text then stacks on the left.
 const hasCover = !!coverFilm || coverViews.length > 0;
 const hasMedia = !hasCover && Astro.slots.has('media');
+// Abstract on the left, Brief on the right: when a page asks for it, and whenever
+// nothing else (cover, film, pictures, map) would fill the right-hand column.
+const pair = !siteProjectId && !hasMedia && (sideBySide || !hasCover);
 ---
 
-<section class:list={["design-brief", {"design-brief--cover": hasCover, "design-brief--film": !!coverFilm, "design-brief--mapped": siteProjectId, "design-brief--fullwidth": prominent && !hasMedia, "design-brief--pair": sideBySide && !siteProjectId && !hasMedia, "design-brief--media": hasMedia}]} aria-label="Design proposition">
+<section class:list={["design-brief", {"design-brief--cover": hasCover, "design-brief--film": !!coverFilm, "design-brief--mapped": siteProjectId, "design-brief--fullwidth": prominent && !hasMedia, "design-brief--pair": pair, "design-brief--media": hasMedia}]} aria-label="Design proposition">
   <div class="design-brief__left">
   <div class="design-brief__abstract">
     <h2 id={coverFilm ? "project-abstract" : undefined}>Abstract</h2>
@@ -53,17 +56,17 @@ const hasMedia = !hasCover && Astro.slots.has('media');
 
 <style>
   .design-brief { display: grid; gap: 24px; padding: 24px 0; border-top: 1px solid var(--_tokens---color--line-soft); }
-  h2 { margin: 0 0 12px; font-size: var(--_tokens---type--micro); font-weight: var(--_tokens---weight--base); color: var(--_tokens---color--muted); }
-  p { margin: 0; max-width: var(--_tokens---measure--reading); font-size: var(--_tokens---type--reading); line-height: var(--_tokens---leading--reading); color: var(--_tokens---color--fg); overflow-wrap: anywhere; }
+  h2 { margin: 0 0 12px; font-family: var(--_tokens---font--mono); font-size: var(--_tokens---type--code); font-weight: var(--_tokens---weight--base); letter-spacing: var(--_tokens---tracking--mono); color: var(--_tokens---color--muted); }
+  p { margin: 0; max-width: var(--_tokens---measure--reading); font-family: var(--_tokens---font--editorial); font-size: var(--_tokens---type--reading); font-weight: var(--_tokens---weight--regular); line-height: var(--_tokens---leading--reading); letter-spacing: var(--_tokens---tracking--reading); color: var(--_tokens---color--fg); overflow-wrap: anywhere; }
   .background-section { margin-top: 24px; }
   .background-section p + p { margin-top: 12px; }
   .design-brief__left { min-width:0; }
   .design-brief__claim-block { margin-top:24px; }
-  .design-brief__claim.design-brief__claim--brief { font-size:clamp(1.125rem, 1rem + .4vw, 1.375rem); line-height:1.4; letter-spacing:-.01em; font-weight:600; }
-  .design-brief--fullwidth .design-brief__claim { max-width: none; }
+  .design-brief__claim.design-brief__claim--brief { font-family: var(--_tokens---font--sans); font-size: var(--_tokens---type--subhead); line-height: var(--_tokens---leading--subhead); letter-spacing: var(--_tokens---tracking--subhead); font-weight: var(--_tokens---weight--subhead); max-width: var(--_tokens---measure--reading); }
+  .design-brief--fullwidth .design-brief__claim { max-width: var(--_tokens---measure--wide); }
   .design-brief--fullwidth:not(.design-brief--mapped, .design-brief--cover) .design-brief__abstract { grid-column: 1 / -1; }
-  .design-brief__claim { font-size: inherit; line-height: inherit; letter-spacing: normal; font-weight: 400; }
-  .design-brief__claim--prominent { font-size: var(--_tokens---type--medium); line-height: 1.15; letter-spacing: -.03em; }
+  .design-brief__claim { font-family: var(--_tokens---font--editorial); font-size: var(--_tokens---type--reading); line-height: var(--_tokens---leading--reading); letter-spacing: var(--_tokens---tracking--reading); font-weight: var(--_tokens---weight--regular); }
+  .design-brief__claim--prominent { font-family: var(--_tokens---font--sans); font-size: var(--_tokens---type--title); line-height: var(--_tokens---leading--tight); letter-spacing: var(--_tokens---tracking--title); font-weight: var(--_tokens---weight--title); }
   .design-brief__media { min-width: 0; align-self: start; }
   #project-abstract { scroll-margin-top:96px; }
   .design-brief--film > .design-brief__cover { margin-top:0; }
@@ -72,6 +75,11 @@ const hasMedia = !hasCover && Astro.slots.has('media');
   .design-brief__cover :global(.gong-slider__stage) { aspect-ratio: 3 / 2; }
   .design-brief__cover :global(.gong-slider__stage img) { height: 100%; object-fit: contain; }
   @media (min-width: 700px) {
+    /* Abstract and Brief as two columns of one row; the people run under both. */
+    .design-brief--pair .design-brief__left { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 48px; align-items: start; }
+    .design-brief.design-brief--pair .design-brief__abstract { grid-column: auto; }
+    .design-brief--pair .design-brief__claim-block { margin-top: 0; }
+    .design-brief--pair .design-brief__left > :global(:nth-child(n+3)) { grid-column: 1 / -1; }
     .design-brief.design-brief--cover { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 24px 48px; align-items: start; }
     .design-brief--cover:not(.design-brief--film) .design-brief__left { display: contents; }
     .design-brief--cover .design-brief__cover { grid-column: 2; grid-row: 1; margin: 0; }
@@ -85,11 +93,6 @@ const hasMedia = !hasCover && Astro.slots.has('media');
     .design-brief--mapped :global(.site-map) { display:flex; flex-direction:column; min-height:0; }
     .design-brief--mapped :global(.site-map__stage) { flex:1; aspect-ratio:auto; min-height:0; }
     .design-brief { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; }
-    /* Abstract and Brief as two columns of one row; the people run under both. */
-    .design-brief--pair .design-brief__left { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 48px; align-items: start; }
-    .design-brief.design-brief--pair .design-brief__abstract { grid-column: auto; }
-    .design-brief--pair .design-brief__claim-block { margin-top: 0; }
-    .design-brief--pair .design-brief__left > :global(:nth-child(n+3)) { grid-column: 1 / -1; }
     /* With pictures: the same three columns as the project intro above (12px gap), so the
        pictures here and the intro's film are the same size. Abstract beside the pictures;
        the brief and people run full width underneath. */
@@ -99,7 +102,7 @@ const hasMedia = !hasCover && Astro.slots.has('media');
     .design-brief--media .design-brief__left > .design-brief__abstract { grid-column: 1; grid-row: 1; padding-right: 24px; }
     .design-brief--media .design-brief__media { grid-column: 2 / span 2; grid-row: 1; }
     .design-brief--media .design-brief__claim-block { margin-top: 0; }
-    .design-brief--media .design-brief__claim { max-width: none; }
+    .design-brief--media .design-brief__claim { max-width: var(--_tokens---measure--wide); }
     .design-brief--media .design-brief__media :global(.gong-slider__stage) { aspect-ratio: 16 / 9; height: auto; }
     .design-brief--media .design-brief__media :global(.gong-slider__stage img) { width: 100%; height: 100%; object-fit: cover; }
   }

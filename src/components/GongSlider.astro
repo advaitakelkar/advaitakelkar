@@ -1,10 +1,10 @@
 ---
-interface Props { figures: Array<{ image: string; caption?: string; alt?: string; label?: string }>; name?: string; showCaption?: boolean }
-const { figures, name = 'GONG', showCaption = false } = Astro.props;
+interface Props { figures: Array<{ image: string; srcset?: string; caption?: string; alt?: string; label?: string }>; name?: string; sizes?: string; showCaption?: boolean }
+const { figures, name = 'GONG', sizes, showCaption = false } = Astro.props;
 ---
 <div class="gong-slider" data-gong-slider aria-label={`${name} views`} aria-roledescription="carousel">
   <div class="gong-slider__stage">
-    {figures.map((f, i) => <img src={f.image} alt={f.alt ?? f.caption ?? f.label ?? `${name} view ${i + 1}`} data-caption={f.caption ?? f.label ?? `${name} view ${i + 1}`} class:list={{'is-active': i === 0}} loading={i === 0 ? 'eager' : 'lazy'} />)}
+    {figures.map((f, i) => <img src={f.image} srcset={f.srcset} sizes={f.srcset ? sizes : undefined} alt={f.alt ?? f.caption ?? f.label ?? `${name} view ${i + 1}`} data-caption={f.caption ?? f.label ?? `${name} view ${i + 1}`} class:list={{'is-active': i === 0}} loading={i === 0 ? 'eager' : 'lazy'} />)}
   </div>
   {figures.length > 1 && <div class="gong-slider__controls">
     <button type="button" data-prev aria-label="Previous view">←</button>
@@ -19,9 +19,9 @@ const { figures, name = 'GONG', showCaption = false } = Astro.props;
   .gong-slider__stage { width: 100%; }
   .gong-slider__stage img { display: none; width: 100%; height: auto; object-fit: contain; opacity: 0; transition: opacity 600ms ease; border-radius: var(--_tokens---radius--small); }
   .gong-slider__stage img.is-active { display: block; opacity: 1; }
-  .gong-slider__controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--_tokens---type--micro); }
+  .gong-slider__controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: var(--_tokens---font--mono); font-size: var(--_tokens---type--code); font-variant-numeric: tabular-nums; }
   .gong-slider__controls button { color: inherit; background: none; border: 0; cursor: pointer; min-height: 44px; min-width: 44px; font: inherit; }
-  .gong-slider__caption { margin-top: 8px; font-size: var(--_tokens---type--micro); line-height: 1.5; color: var(--_tokens---color--muted); }
+  .gong-slider__caption { margin-top: 8px; font-size: var(--_tokens---type--ui); line-height: 1.5; color: var(--_tokens---color--muted); }
   @media (prefers-reduced-motion: reduce) { .gong-slider__stage img { transition: none; } }
 </style>
 <script>

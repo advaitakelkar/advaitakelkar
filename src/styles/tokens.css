@@ -1,83 +1,227 @@
-/* Inter is loaded via <link> in Base.astro <head> — NOT @import here.
-   An @import inside the bundled CSS chains render-blocking requests
-   (HTML → CSS → Google CSS → font) and delays first paint on every page. */
+/* ── Self-Hosted Studio Typography (Option A) ────────────────────────────
+   1. Inter Variable (Roman + Italic, opsz 14..32, wght 100..900) → UI, Display, Nav, Headings
+   2. Spectral (400, 400i, 500, 600, 600i) → Monograph Essays, Thesis Reading, Citations
+   3. IBM Plex Mono (400, 400i, 500, 600) → Drawing Codes, Dates, Counters, Metrics, Pipelines
+   All self-hosted WOFF2 in /public/fonts/ — zero external requests, zero faux-italics. */
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/inter-roman-var.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/inter-italic-var.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('Helvetica Neue');
+  size-adjust: 107%;
+  ascent-override: 90%;
+  descent-override: 22%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Spectral';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/spectral-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Spectral';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/spectral-400-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Spectral';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/spectral-500.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Spectral';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/spectral-600.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Spectral';
+  font-style: italic;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/spectral-600-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Spectral Fallback';
+  src: local('Georgia'), local('Times New Roman');
+  size-adjust: 98%;
+  ascent-override: 96%;
+  descent-override: 26%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-mono-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-mono-400-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-mono-500.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/ibm-plex-mono-600.woff2') format('woff2');
+}
 
 :root {
-  /* Typography */
-  --_tokens---font--body: 'Inter', sans-serif;
-  /* --font--mono is an intentional alias of the body family (Inter). It tags
-     "technical" UI — metadata, breadcrumb pills, wayfinding labels — as a single
-     semantic slot, so a true monospace can be swapped in here in one place later
-     without touching components. */
-  --_tokens---font--mono: 'Inter', sans-serif;
+  /* ── Three-Voice Studio Typography ────────────────────────────────────── */
+  --_tokens---font--sans:      'Inter', 'Inter Fallback', -apple-system, BlinkMacSystemFont, sans-serif;
+  --_tokens---font--body:      var(--_tokens---font--sans);
+  --_tokens---font--display:   var(--_tokens---font--sans);
+  /* Reading text is Inter too (Adi, 2026-11-30: no serif on the site). The
+     editorial token stays so every prose rule keeps one switch; to bring the
+     serif back, set it to 'Spectral', 'Spectral Fallback', Georgia, serif
+     (the @font-face rules above are still here) and restore the Spectral
+     preload in Base.astro. At Inter's width the measures below run about
+     60 characters at 29em and 64 at 31em. */
+  --_tokens---font--editorial: var(--_tokens---font--sans);
+  --_tokens---font--mono:      'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* ── Type scale — 5 levels, every one of them fluid ─────────
-     Measured at 390 / 834 / 1440:
-
-       Level 1  display | big       : 51.5 → 73.7 → 96.0   hero, page titles
-       Level 2  heading | medium    : 26.0 → 31.9 → 40.0   section heads, CTAs
-       Level 3  body    | small     : 16.0 → 16.8 → 18.0   paragraphs, card titles
-       Level 4  caption | micro     : 12.5 → 13.0 → 13.9   dates, roles, metadata
-       Level 5  tag     | ultrathin : 10.0 → 10.4 → 11.0   pills, fine print
-
-     The rule that makes it read: the ratio between two adjacent levels must
-     not change with the viewport. `small` used to be the one fixed step in a
-     fluid scale (18px everywhere), so medium/small was 1.22x on a phone and
-     2.22x on a desktop — a 1.82x swing. Two classes that looked like clear
-     siblings on a laptop were indistinguishable on a phone. Every step is
-     fluid now and the bottom two pairs hold ~1.27x to within 1% at all three
-     widths.
-
-     `big` is deliberately untouched, and the jump from it to medium stays
-     large (2.0–2.4x). That is the hero gap, not a mistake.
-
-     micro and ultrathin carry ~two thirds of all type on the site, so they
-     are the pair worth protecting: never let them drift back inside 1.2x of
-     each other, which is where a reader stops seeing two sizes.
+  /* ── Golden Type Scale (Reading System v2) — base 16px, ratio φ = 1.618 ──
+     Fibonacci ratios converge on φ. Main steps are 16·φⁿ; √φ (1.272) half-steps
+     sit between them so UI sizes are not too far apart. Each display role
+     interpolates from 390px to 1440px and sits about one φ step lower on phones.
+       step      px      role
+       φ^3½     86.2   hero max        φ^2½  53.3   hero min · card-title max
+       φ³       67.8   big max         φ²    41.9   big min · title max
+       φ^1½     32.9   card-title min  φ¹    25.9   title min · subhead max
+       φ^½      20.4   subhead min · lead max
+       φ⁰       16     READING (base) · lead min
+       φ^-½     12.6 → 13 (a Fibonacci number)   ui
+       floor    11–12  code (hard 11px legibility floor; φ⁻¹ = 9.9 is too small)
   ── */
-  --_tokens---type--big:       clamp(3rem, 2rem + 5vw, 6rem);
-  --_tokens---type--medium:    clamp(1.625rem, 1.3rem + 1.333vw, 2.5rem);
-  --_tokens---type--small:     clamp(1rem, 0.954rem + 0.19vw, 1.125rem);
-  --_tokens---type--micro:     clamp(0.78rem, 0.735rem + 0.15vw, 0.875rem);
-  --_tokens---type--ultrathin: clamp(0.625rem, 0.59rem + 0.115vw, 0.6875rem);
+  --_tokens---type--hero:       clamp(3.33rem, 2.566rem + 3.136vw, 5.388rem);
+  --_tokens---type--display:    var(--_tokens---type--hero);
+  --_tokens---type--big:        clamp(2.618rem, 2.017rem + 2.466vw, 4.236rem);
+  --_tokens---type--card-title: clamp(2.058rem, 1.586rem + 1.938vw, 3.33rem);
+  --_tokens---type--title:      clamp(1.618rem, 1.247rem + 1.524vw, 2.618rem);
+  --_tokens---type--medium:     var(--_tokens---type--title);
+  --_tokens---type--subhead:    clamp(1.272rem, 1.144rem + 0.5273vw, 1.618rem);
+  --_tokens---type--lead:       clamp(1rem, 0.899rem + 0.4145vw, 1.272rem);
+  --_tokens---type--small:      var(--_tokens---type--lead);
+  --_tokens---type--reading:    1rem;
+  --_tokens---type--ui:         0.8125rem;
+  --_tokens---type--micro:      var(--_tokens---type--ui);
+  --_tokens---type--code:       clamp(0.6875rem, 0.66rem + 0.1vw, 0.75rem);
+  --_tokens---type--ultrathin:  var(--_tokens---type--code);
 
-  /* Reading is a semantic role, separate from compact captions and metadata.
-     Body prose is 14px at every viewport, as requested by Adi. */
-  --_tokens---type--reading: 14px;
-  --_tokens---leading--reading: 1.6;
-  --_tokens---measure--reading: 68ch;
-  --_tokens---target--touch: 44px;
+  /* ── Leading, Tracking, Measure & Touch Floors ────────────────────────── */
+  --_tokens---leading--display:  0.96;
+  --_tokens---leading--tight:    1.12;
+  --_tokens---leading--heading:  var(--_tokens---leading--tight);
+  --_tokens---leading--subhead:  1.24;
+  --_tokens---leading--ui:       1.4;
+  --_tokens---leading--caption:  1.48;
+  --_tokens---leading--reading:  1.65;
 
-  /* ── Weight scale — 3 levels, 200 apart ─────────────────────
-     Inter was being asked for five weights (300/400/500/600/700) and the
-     steps between them were invisible: 400 next to 500, or 500 next to 600,
-     is not a difference a reader can see at 13px. The same failure the size
-     scale had, on the other axis.
+  --_tokens---tracking--display: -0.03em;
+  --_tokens---tracking--title:   -0.02em;
+  --_tokens---tracking--heading: var(--_tokens---tracking--title);
+  --_tokens---tracking--subhead: -0.015em;
+  --_tokens---tracking--tight:   -0.01em;
+  --_tokens---tracking--normal:  0em;
+  --_tokens---tracking--reading: 0em;
+  --_tokens---tracking--mono:    0.02em;
+  --_tokens---tracking--label:   var(--_tokens---tracking--mono);
+  --_tokens---tracking--kicker:  0.05em;
+  --_tokens---tracking--caps:    var(--_tokens---tracking--kicker);
 
-     Three weights, spaced 200 so each is unmistakably not the others:
+  /* Line length: 60–70 characters. Measured from the fonts' own glyph widths
+     on real site copy: Spectral averages 0.449em per character and Inter 0.482em.
+     `ch` is the width of "0" (0.50em in Spectral, 0.63em in Inter), so 66ch
+     was really about 73 characters in Spectral and 86 in Inter. These are set in
+     em so they hold at any size.
+       reading 29em  ≈ 65 chars Spectral   (target)
+       sans    31em  ≈ 64 chars Inter      (sans prose, Brief statements)
+       wide    31em  ≈ 69 chars Spectral   (hard ceiling for prose)
+       col     27em  ≈ 60 chars Spectral   (narrowest column before a column drops) */
+  --_tokens---measure--narrow:   42ch;
+  --_tokens---measure--reading:  29em;
+  --_tokens---measure--sans:     31em;
+  --_tokens---measure--wide:     31em;
+  --_tokens---measure--col:      27em;
+  --_tokens---measure--col-max:  31em;
+  --_tokens---gap--col:          2.5em;
+  /* Column ceiling by band: 1 on phones, 2 on tablets, 3 on desktop. It is a
+     ceiling only: `columns: 27em N` never makes a column narrower than about
+     60 characters, so a 1440px laptop usually shows 2 and 3 appear only when
+     there is room. --cols--prose is the one multi-column declaration for
+     reading text; --cols--cap stops columns growing past about 70 characters. */
+  --_tokens---cols--max:         1;
+  --_tokens---cols--prose:       var(--_tokens---measure--col) var(--_tokens---cols--max);
+  --_tokens---cols--cap:         calc(var(--_tokens---cols--max) * var(--_tokens---measure--col-max) + (var(--_tokens---cols--max) - 1) * var(--_tokens---gap--col));
+  /* Two-column prose block at its widest: two columns of about 69 characters.
+     Set as max-width on a 2-column reading block so wide screens add margin,
+     not line length. */
+  --_tokens---cols--cap-2:       calc(2 * var(--_tokens---measure--col-max) + var(--_tokens---gap--col));
+  --_tokens---target--touch:     44px;
 
-       light  300  metadata, pills, dates, fine print
-       base   500  body prose and default UI  (absorbed the old 400)
-       strong 700  titles and emphasis        (absorbed the old 600)
-
-     Where two things need separating but sit at the same weight, they are
-     already separated by size — both axes do not have to move at once.
-
-     mid 600 is the exception that proves it, and it earns its place rather
-     than drifting in. About's phone tabs are deliberately all one size — they
-     are the same kind of thing, a way into a section — so size is not
-     available to mark which one is open, and weight is the only axis left.
-     500 to 700 was too loud for a distinction that small. Reach for it only
-     when size is genuinely fixed by the design; otherwise move size.
+  /* ── Weight Scale ───────────────────────────────────────────────────────
+       light    300  not used for headings (titles have a 400 floor)
+       regular  400  reading prose (Spectral), monospace codes, large display
+       base     500  UI chrome, pills, navigation
+       mid      600  subheadings, table headers, <strong>
+       strong   700  high-emphasis stats and totals (never headings)
   ── */
-  --_tokens---weight--light:  300;
-  --_tokens---weight--base:   500;
-  --_tokens---weight--mid:    600;
-  --_tokens---weight--strong: 700;
+  --_tokens---weight--light:    300;
+  --_tokens---weight--regular:  400;
+  --_tokens---weight--base:     500;
+  --_tokens---weight--mid:      600;
+  --_tokens---weight--semibold: 600;
+  --_tokens---weight--strong:   700;
 
-  /* Display — oversized headings (project detail title + "Design" header).
-     Bigger than --type--big; tracked here so the two stay in lockstep. */
-  --_tokens---type--display:   clamp(4rem, 4rem + 5vw, 8rem);
+  /* ── Heading punch: weight goes down as size goes up (headers and titles only)
+     Small heads get contrast from weight, large heads from size. Inter is a
+     variable font, so 450 and 550 are real instances, not faked ones.
+       ≤ 20px  lead / h-sm   600   (semibold cap)
+       20–26   subhead       550
+       26–42   title         500
+       33–53   card-title    450
+       ≥ 42    big / hero    400   (regular floor)                       ── */
+  --_tokens---weight--h-sm:       600;
+  --_tokens---weight--lead:       600;
+  --_tokens---weight--subhead:    550;
+  --_tokens---weight--title:      500;
+  --_tokens---weight--card-title: 450;
+  --_tokens---weight--big:        400;
+  --_tokens---weight--hero:       400;
 
   /* ── Layout spacing — page rhythm (section gaps, page insets) ───────────
      Fluid, exactly like the type scale above. These used to be fixed rem
@@ -238,6 +382,7 @@
   --_tokens---bubble-gap-y: calc(var(--_tokens---bubble-gap-x) * 0.75);
 
   /* Radius */
+  --_tokens---radius--xs:     0.25rem;
   --_tokens---radius--small:  0.5rem;
   --_tokens---radius--medium: 0.5rem;
   --_tokens---radius--pill:   999px;
@@ -298,38 +443,43 @@
 /* Auto dark (OS) — skipped when user has manually forced light */
 @media (prefers-color-scheme: dark) {
   :root:not(.mode-light) {
-    --_tokens---color--bg:       #111111;
-    --_tokens---color--fg:       #ffffff;
+    --_tokens---color--bg:         #111111;
+    --_tokens---color--fg:         #ffffff;
+    /* Dark-mode optical compensation: light ink on dark ground halates, so give
+       long-form reading prose slightly looser leading and micro-tracking. */
+    --_tokens---leading--reading:  1.7;
+    --_tokens---tracking--reading: 0.006em;
   }
 }
 
 /* Manual dark override — user-toggled, wins over OS preference */
 html.mode-dark {
-  --_tokens---color--bg:         #111111;
-  --_tokens---color--fg:         #ffffff;
+  --_tokens---color--bg:           #111111;
+  --_tokens---color--fg:           #ffffff;
+  --_tokens---leading--reading:    1.7;
+  --_tokens---tracking--reading:   0.006em;
 }
 
 
 /*
   Colors derived from the two primary colors (bg + fg).
-  - muted     : foreground at 80% — secondary text. Tuned so metadata,
-                breadcrumbs and captions clear WCAG AA (4.5:1) in every colour
-                scheme. See the audit.
-  - line      : full-strength foreground hairline
-  - line-soft : foreground at 8% — the faint hairline repeated across cards,
-                bars, pills and dropdowns (was hand-written dozens of times)
-  - bg-overlay: background at 75% — solid-ish scrim
-  - bg-glass  : background at 35% — the frosted-glass fill behind the side-nav
-                panel, breadcrumb dropdowns and image previews. Pair with
-                backdrop-filter: blur(20px). (Was written inline in 8 places;
-                the token now matches that real value.)
+  - muted        : foreground mixed at 80% with bg (opaque sRGB blend so contrast
+                   never degrades over tinted cards; >= 4.70:1 WCAG AA in all 10 scheme-modes)
+  - line         : full-strength foreground hairline
+  - line-soft    : foreground at 10% — crisp architectural hairline
+  - surface-card : subtle 2.5% elevated card fill
+  - surface-tint : 6% interactive chip/pill resting fill
+  - surface-paper: scheme-softened white paper for linework drawings
 */
 :root, html {
-  --_tokens---color--muted:      color-mix(in srgb, var(--_tokens---color--fg) 80%, transparent);
-  --_tokens---color--line:       var(--_tokens---color--fg);
-  --_tokens---color--line-soft:  color-mix(in srgb, var(--_tokens---color--fg) 8%, transparent);
-  --_tokens---color--bg-overlay: color-mix(in srgb, var(--_tokens---color--bg) 75%, transparent);
-  --_tokens---color--bg-glass:   color-mix(in srgb, var(--_tokens---color--bg) 35%, transparent);
+  --_tokens---color--muted:         color-mix(in srgb, var(--_tokens---color--fg) 80%, var(--_tokens---color--bg));
+  --_tokens---color--line:          var(--_tokens---color--fg);
+  --_tokens---color--line-soft:     color-mix(in srgb, var(--_tokens---color--fg) 10%, transparent);
+  --_tokens---color--bg-overlay:    color-mix(in srgb, var(--_tokens---color--bg) 78%, transparent);
+  --_tokens---color--bg-glass:      color-mix(in srgb, var(--_tokens---color--bg) 38%, transparent);
+  --_tokens---color--surface-card:  color-mix(in srgb, var(--_tokens---color--fg) 2.5%, var(--_tokens---color--bg));
+  --_tokens---color--surface-tint:  color-mix(in srgb, var(--_tokens---color--fg) 6%, transparent);
+  --_tokens---color--surface-paper: color-mix(in srgb, #ffffff 95%, var(--_tokens---color--bg));
 }
 
 /* ─── Color Schemes ──────────────────────────────────────── */
@@ -383,7 +533,11 @@ html.mode-dark.sch6 { --_tokens---color--bg: #7E2621; --_tokens---color--fg: #ff
 html {
   font-family: var(--_tokens---font--body);
   font-size: 16px;
+  font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  caret-color: var(--_tokens---color--fg);
   /* Components carry their own pressed states; the OS grey flash on top of
      them reads as a glitch. */
   -webkit-tap-highlight-color: transparent;
@@ -399,10 +553,6 @@ body {
   font-size: var(--_tokens---type--reading);
   background-color: var(--_tokens---color--bg);
   color: var(--_tokens---color--fg);
-  /* Anything that does not declare a weight inherits this one. Without it the
-     document default (400) sat between --weight--light and --weight--base, so
-     a third weight existed on the page that no token described: 290 elements
-     on a desktop home page were rendering at an undeclared 400. */
   font-weight: var(--_tokens---weight--base);
   min-height: 100dvh;
   transition: background-color var(--_tokens---motion--base) ease, color var(--_tokens---motion--base) ease;
@@ -411,6 +561,8 @@ body {
 a {
   color: inherit;
   text-decoration: none;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
 }
 
 /* Form controls do not inherit type from the document, so they kept the UA's
@@ -422,18 +574,107 @@ select,
 textarea {
   font-family: inherit;
   font-weight: inherit;
+  caret-color: var(--_tokens---color--fg);
 }
 
-/* Headings take the body weight and mark their rank by size, the house rule
-   above the weight tokens. Without this, any heading a component or a YAML
-   string leaves unstyled falls back to the UA's 700. Emphasis inside running
-   text cannot move size, so it takes the one step up. */
-h1, h2, h3, h4, h5, h6 { font-weight: inherit; }
+/* Headings take the UI sans family and mark their rank by size, with balanced
+   line wraps. Emphasis inside running text steps up cleanly to 600. */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--_tokens---font--sans);
+  font-weight: inherit;
+  text-wrap: balance;
+}
 b, strong { font-weight: var(--_tokens---weight--mid); }
+
+/* Tabular numerals on tables, timestamps, and monospace technical elements. */
+table, time, code, pre, [data-count] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Editorial Monograph Voice (Option A: Spectral 400 @ strict 14px) ──────
+   Applied via :where() so every essay, thesis chapter, abstract, story and
+   project description shares book-grade legibility, real italics, and dark-mode
+   optical tracking without fighting layout-specific margins or columns. */
+:where(
+  .about-bio__text p,
+  .design-brief__abstract p,
+  .background-section p,
+  .work-proposition__abstract,
+  .work-article__text p,
+  .ph__read-text,
+  .ph__book-body,
+  .ph__intro p:not(.ph__kicker):not(.ph__intro-claim),
+  .ph-story,
+  .hh-abstract p,
+  .hh-copy p,
+  .up-pf-copy,
+  .up-doc-copy,
+  .up-sl-note,
+  .db__abstract p,
+  .db__body .ch-text p,
+  .db__body .ch-int__desc,
+  .project-card__desc,
+  .vge-verse p,
+  .vg__body p,
+  .ch-prose p
+) {
+  font-family: var(--_tokens---font--editorial);
+  font-weight: var(--_tokens---weight--regular);
+  font-size: var(--_tokens---type--reading);
+  line-height: var(--_tokens---leading--reading);
+  letter-spacing: var(--_tokens---tracking--reading);
+  text-wrap: pretty;
+  /* Hyphenate reading prose only (never headings or UI): words of 7+ letters,
+     at least 3 before and 3 after the break, no more than 2 hyphenated lines
+     in a row. Needs lang="en" on <html>, which Base.astro sets. */
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  -webkit-hyphenate-limit-before: 3;
+  -webkit-hyphenate-limit-after: 3;
+  hyphenate-limit-chars: 7 3 3;
+  -webkit-hyphenate-limit-lines: 2;
+  hyphenate-limit-lines: 2;
+}
 
 img {
   max-width: 100%;
   display: block;
+}
+
+/* ── Hashtag: the site's filter tag ─────────────────────────────────────
+   Every value a project can be filtered by (year, place, status, studio,
+   category, discipline) is written the same way wherever it appears:
+   #Name, no pill and no arrow, a space between tags. src/lib/hashtag.ts writes the text. A click
+   puts the plain value into Quick Search and shows the matches in place
+   (Footer.astro); the Database filters its own list the same way. */
+.hashtag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  margin: 0 .6em 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--_tokens---color--muted);
+  font-family: var(--_tokens---font--mono);
+  font-size: var(--_tokens---type--code);
+  font-weight: var(--_tokens---weight--regular);
+  letter-spacing: var(--_tokens---tracking--mono);
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* No arrow. A hovered or focused tag goes bold and italic; it is monospace,
+   so neither changes its width and nothing beside it moves. */
+@media (hover: hover) {
+  .hashtag:hover { font-weight: var(--_tokens---weight--semibold); font-style: italic; }
+}
+.hashtag:focus-visible {
+  font-weight: var(--_tokens---weight--semibold);
+  font-style: italic;
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 
 /* ─── Accessibility primitives ───────────────────────────────
@@ -450,14 +691,114 @@ img {
    Inline prose links and dense chart marks keep their text-sized geometry. */
 @media (max-width: 1023.98px), (pointer: coarse) {
   .read-more,
+  .ui-pill--touch,
   .page-breadcrumb :is(button, a):not(.breadcrumb__list-item),
   .filter-bar button,
   .vg-toolbar > a,
-  .vg-toolbar .vg-dropdown > summary {
+  .vg-toolbar .vg-dropdown > summary,
+  .dex .filters button,
+  .hh-material-tags a,
+  .db__chapters button,
+  .db__sections a,
+  .db__index summary,
+  .db-pair__controls button,
+  .ph__chapters button,
+  .ph__subtabs button,
+  .ph__nav a,
+  .ph__index > summary,
+  .ph__mm-trigger,
+  .ph__overview-controls button,
+  .ph__citation-head button,
+  .bma__nav button,
+  .vge-model__btn,
+  .copy-prompt-btn {
     /* A minimum must win over compact component overrides to be a guarantee. */
     min-height: var(--_tokens---target--touch) !important;
     min-width: var(--_tokens---target--touch) !important;
   }
+}
+
+/* ── Shared UI Primitives (.ui-pill, .ui-toc, .ui-table-scroll) ─────────── */
+.ui-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--_tokens---pill-gap--xs);
+  padding: var(--_tokens---pill-pad--xs);
+  border: var(--_tokens---pill-border--mid);
+  border-radius: var(--_tokens---radius--pill);
+  background-color: var(--_tokens---color--surface-tint);
+  color: var(--_tokens---color--muted);
+  font-family: var(--_tokens---font--sans);
+  font-size: var(--_tokens---type--ui);
+  font-weight: var(--_tokens---weight--base);
+  line-height: var(--_tokens---leading--ui);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--_tokens---motion--fast) ease,
+              border-color var(--_tokens---motion--fast) ease,
+              color var(--_tokens---motion--fast) ease;
+}
+.ui-pill--code {
+  font-family: var(--_tokens---font--mono);
+  font-size: var(--_tokens---type--code);
+  font-weight: var(--_tokens---weight--regular);
+  letter-spacing: var(--_tokens---tracking--mono);
+}
+.ui-pill--md {
+  padding: var(--_tokens---pill-pad--md);
+  gap: var(--_tokens---pill-gap);
+}
+.ui-pill[aria-pressed="true"],
+.ui-pill[aria-selected="true"],
+.ui-pill[aria-current="page"],
+.ui-pill[aria-current="true"],
+.ui-pill.is-active {
+  background-color: var(--_tokens---color--fg);
+  border-color: var(--_tokens---color--fg);
+  color: var(--_tokens---color--bg);
+}
+@media (hover: hover) {
+  .ui-pill:hover:not(:disabled) {
+    background-color: var(--_tokens---color--fg);
+    border-color: var(--_tokens---color--fg);
+    color: var(--_tokens---color--bg);
+  }
+}
+
+.ui-toc {
+  position: sticky;
+  top: var(--_tokens---layout--bar);
+  z-index: 40;
+  background-color: var(--_tokens---color--bg);
+  border-block: 1px solid var(--_tokens---color--line-soft);
+  padding-block: 10px;
+}
+@media (max-width: 1023.98px) {
+  .ui-toc { top: 0; }
+}
+@media (max-width: 699.98px) {
+  .ui-toc--static-phone { position: static; }
+}
+
+/* Responsive horizontal scroll wrapper for wide data/archive tables (e.g. .ch-table) */
+.ui-table-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.ch-table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 1024px) {
+  .ch-table { display: table; }
 }
 
 /* Respect the OS "reduce motion" setting: collapse every CSS transition,
@@ -574,21 +915,20 @@ html {
   margin: 0;
   font-size: var(--_tokens---type--medium);
   cursor: pointer;
-  color: var(--_tokens---color--fg);
+  color: var(--_tokens---color--muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  opacity: 0.55;
-  transition: opacity var(--_tokens---motion--base) ease;
+  transition: color var(--_tokens---motion--base) ease;
 }
 .page-toggle-btn:focus-visible {
-  opacity: 1;
+  color: var(--_tokens---color--fg);
 }
 @media (hover: hover) {
   .page-toggle-btn:hover {
-  opacity: 1;
-}
+    color: var(--_tokens---color--fg);
+  }
 }
 .page-toggle-btn .link-arrow {
   /* A disclosure arrow points down when open, and back to the site's default
@@ -791,7 +1131,7 @@ details[open] > .read-more .read-more__less { display: inline; }
    the shared stylesheet so the imported project-page route loads these rules
    in both the development server and static build. */
 .vg-toolbar { position: sticky; top: var(--vg-bar-top, 0px); z-index: 40; display: flex; align-items: center; gap: 8px; min-height: 48px; padding-block: 10px; border-block: 1px solid var(--_tokens---color--line-soft); background: var(--_tokens---color--bg); }
-.vg-toolbar > a, .vg-toolbar .vg-dropdown > summary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 12px; border: 1px solid var(--_tokens---color--line-soft); border-radius: var(--_tokens---radius--pill); background: color-mix(in srgb, var(--_tokens---color--fg) 6%, transparent); color: var(--_tokens---color--muted); font-family: var(--_tokens---font--mono); font-size: var(--_tokens---type--micro); font-weight: var(--_tokens---weight--base); letter-spacing: 0.05em; line-height: inherit; text-decoration: none; white-space: nowrap; cursor: pointer; list-style: none; }
+.vg-toolbar > a, .vg-toolbar .vg-dropdown > summary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 12px; border: 1px solid var(--_tokens---color--line-soft); border-radius: var(--_tokens---radius--pill); background: color-mix(in srgb, var(--_tokens---color--fg) 6%, transparent); color: var(--_tokens---color--muted); font-family: var(--_tokens---font--sans); font-size: var(--_tokens---type--micro); font-weight: var(--_tokens---weight--base); letter-spacing: var(--_tokens---tracking--normal); line-height: inherit; text-decoration: none; white-space: nowrap; cursor: pointer; list-style: none; }
 .vg-toolbar { --icon-size: 0.85em; }
 .vg-toolbar .vg-dropdown > summary::-webkit-details-marker { display: none; }
 .vg-toolbar .vg-dropdown > summary::marker { content: ''; }

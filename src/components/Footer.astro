@@ -207,14 +207,14 @@ const filters = rawFilters.filter(f => {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: var(--_tokens---type--ultrathin);
-    font-weight: var(--_tokens---weight--light);
+    font-size: var(--_tokens---type--code);
+    font-weight: var(--_tokens---weight--regular);
     padding: 4px 10px;
     white-space: nowrap;
     text-decoration: none;
     color: var(--_tokens---color--muted);
-    background-color: color-mix(in srgb, var(--_tokens---color--fg) 6%, transparent);
-    border: var(--_tokens---pill-border);
+    background-color: var(--_tokens---color--surface-tint);
+    border: var(--_tokens---pill-border--mid);
     border-radius: var(--_tokens---radius--pill);
     --icon-size: var(--_tokens---arrow--sm);
     transition: background-color var(--_tokens---motion--base), color var(--_tokens---motion--base), border-color var(--_tokens---motion--base);
@@ -223,8 +223,9 @@ const filters = rawFilters.filter(f => {
   /* A filter says what kind of thing it is before its name, so "SCAD" the
      category and "SCAD Design Built" the project are never confused. */
   .qs-sug__kind {
-    opacity: 0.6;
-    margin-right: 2px;
+    font-family: var(--_tokens---font--mono);
+    color: var(--_tokens---color--muted);
+    margin-right: 3px;
   }
   /* The one Enter opens. */
   .qs-sug__pill.is-sel {
@@ -503,4 +504,24 @@ const filters = rawFilters.filter(f => {
 
   initQuickSearch();
   document.addEventListener('astro:after-swap', initQuickSearch);
+
+  // A hashtag anywhere on the site (.hashtag[data-qs], see tokens.css) is a
+  // search: it puts its value in this field and the matches open over the
+  // bar, on the page you are on. Where the bar is not on screen to take it
+  // (no footer, or hidden), the tag's own href carries the query to the
+  // Database instead.
+  function openQuickSearch(q: string): boolean {
+    const input = document.getElementById('qs-input') as HTMLInputElement | null;
+    if (!q || !input || input.offsetParent === null) return false;
+    input.value = q;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.focus();
+    return true;
+  }
+  (window as any).__openQuickSearch = openQuickSearch;
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const tag = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-qs]');
+    if (tag && openQuickSearch(tag.dataset.qs ?? '')) e.preventDefault();
+  });
 </script>

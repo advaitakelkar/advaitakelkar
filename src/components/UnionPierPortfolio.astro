@@ -1,11 +1,17 @@
 ---
 /* Union Pier, told in the order of the portfolio book (Union Pier Portfolio.indd, 2026-11-28):
    six chapters, one claim each, the book's own words. Photographs and sections come from the
-   book's linked 4K files (public/images/union-pier-charleston/portfolio/); context drawings
-   reuse the documentation set. The site plan is shown harbour at top, the way its numbered
+   book's linked 4K files (public/images/union-pier-charleston/portfolio/); context maps
+   are redrawn from the Charleston Study GIS and original peninsula layers. The site plan is shown harbour at top, the way its numbered
    elements were drawn. */
+import GongSlider from './GongSlider.astro';
+interface Props { aerialViews: Array<{ image: string; label?: string }> }
+const aerials = Astro.props.aerialViews.map(view => ({
+  ...view,
+  srcset: `${view.image.replace(/\.webp$/, '-720.webp')} 720w, ${view.image} 2528w`,
+}));
 const P = '/images/union-pier-charleston/portfolio/';
-const D = '/images/union-pier-charleston/documentation/';
+const contextImage = (name: string) => `/images/union-pier-charleston/context/${name}.webp`;
 const img = (base: string, name: string) => ({ src: `${base}${name}.webp`, small: `${base}${name}-720.webp` });
 
 const elements = [
@@ -19,13 +25,37 @@ const elements = [
   { n: '08', label: 'Pier', x: 48.4, y: 37.4 },
 ];
 
+const locations = ['South Carolina', 'Charleston peninsula', 'Union Pier'];
+const eras = [
+  ['1600s', 'Colonial settlement'], ['1700s', 'Walled town and wharves'],
+  ['1800s', 'An expanding waterfront'], ['1900s', 'The modern port'], ['Today', 'After the port'],
+];
 const studies = [
-  ['e01', 'Site'], ['e02', 'Transportation'], ['e03', 'Vegetation'],
-  ['e04', 'Uses'], ['e05', 'Water and flood zones'], ['e06', 'Original ground and made land'],
+  ['transport', 'Transportation'], ['vegetation', 'Vegetation'], ['uses', 'Land use'],
+  ['flood', 'Water and flood zones'], ['ground', 'Original ground and made land'],
 ];
 const peninsula = [
-  ['c01', 'Peninsula base'], ['c03', 'Figure–ground'], ['c04', 'Made land'],
-  ['c05', 'Land use'], ['c06', 'Green + parking'], ['c07', 'Neighbourhoods'],
+  { id: 'c03', label: 'Figure–ground', key: [
+    ['Buildings', '#404849'], ['Open ground', '#f4f2eb'], ['Water', '#c9dade'],
+  ] },
+  { id: 'c04', label: 'Made land', key: [
+    ['Original high ground', '#eceae1'], ['Made land', '#d7c7b9'],
+    ['Buildings on made land', '#9d705d'], ['Historic high-tide line', '#595e5c', 'line'],
+  ] },
+  { id: 'c05', label: 'Land use', key: [
+    ['Single-family residential', '#eae7dc'], ['Other residential', '#c9c3b6'],
+    ['Office', '#afb6b9'], ['Commercial', '#a58977'], ['Mixed use', '#d5bdae'],
+    ['Industrial', '#7d8387'], ['Conservation', '#9ba394'], ['Special district', '#dad8d1'],
+    ['Institutional buildings', '#79878e'], ['Parking', '#abadab'],
+  ] },
+  { id: 'c06', label: 'Green + parking', key: [
+    ['Green space', '#929e8a'], ['Marsh', '#cfd1c4'], ['Surface parking', '#c9b7a6'],
+    ['Parking structures', '#968875'],
+  ] },
+  { id: 'c07', label: 'Neighbourhoods', key: [
+    ['Council boundary', '#717977', 'line'], ['Buildings inside councils', '#8a8e87'],
+    ['Buildings outside councils', '#d7d9d1'],
+  ] },
 ];
 const parkViews = [
   ['view-neighbourhood-edge', 'Neighbourhood edge'],
@@ -42,24 +72,31 @@ const waterViews = [
 <div class="up-pf" id="up-portfolio">
   <!-- 01–02 -->
   <section class="up-pf-chapter" aria-labelledby="up-pf-1">
-    <header class="up-pf-head">
-      <p class="up-pf-kicker">Union Pier / Return the waterfront to everyday life</p>
-      <h2 id="up-pf-1">A former port becomes a public park, a neighbourhood and a place to meet the harbour.</h2>
-      <p class="up-pf-copy">Gardens, streets, lawns and the raised waterfront deck form a continuous public route. Parking is accommodated beneath the deck. The proposal connects neighbourhood life to the waterfront through shared public ground.</p>
-    </header>
-    <figure class="up-pf-fig">
-      <img src={img(P, 'hero-aerial').src} srcset={`${img(P, 'hero-aerial').small} 720w, ${img(P, 'hero-aerial').src} 2528w`} sizes="100vw" alt="Aerial view of the Union Pier proposal from the harbour in a storm: waves break white along the seawall while the housing, park and market behind it stay dry" loading="lazy" decoding="async" />
-      <figcaption>Union Pier from the harbour</figcaption>
-    </figure>
-    <div class="up-pf-grid up-pf-grid--2" id="up-pf-compare">
-      <figure class="up-pf-fig">
-        <img src={img(P, 'plan-existing').small} srcset={`${img(P, 'plan-existing').small} 720w, ${img(P, 'plan-existing').src} 2400w`} sizes="(min-width: 700px) 50vw, 100vw" alt="Satellite plan of the existing port: paved lots, sheds and the cruise terminal" loading="lazy" decoding="async" />
-        <figcaption>Existing port</figcaption>
-      </figure>
-      <figure class="up-pf-fig">
-        <img src={img(P, 'plan-proposed').small} srcset={`${img(P, 'plan-proposed').small} 720w, ${img(P, 'plan-proposed').src} 2400w`} sizes="(min-width: 700px) 50vw, 100vw" alt="Satellite plan of the proposed neighbourhood on the same frame: streets, courts, the park and the waterfront platform" loading="lazy" decoding="async" />
-        <figcaption>Proposed neighbourhood</figcaption>
-      </figure>
+    <div class="up-opening">
+      <div class="up-opening__proposal">
+        <header class="up-pf-head">
+          <p class="up-pf-kicker">Union Pier / Return the waterfront to everyday life</p>
+          <h2 id="up-pf-1">A former port becomes a public park, a neighbourhood and a place to meet the harbour.</h2>
+          <p class="up-pf-copy">Gardens, streets, lawns and the raised waterfront deck form a continuous public route. Parking is accommodated beneath the deck. The proposal connects neighbourhood life to the waterfront through shared public ground.</p>
+        </header>
+        <GongSlider name="Union Pier aerial" figures={aerials} sizes="(min-width: 700px) 80vw, 100vw" showCaption />
+      </div>
+      <div class="up-opening__plans" id="up-pf-compare">
+        {[
+          { name: 'existing', label: 'Existing port', alt: 'Overhead rendering of the former terminal, warehouses and parking beside the Cooper River' },
+          { name: 'proposed', label: 'Proposed neighbourhood', alt: 'The same waterfront with the proposed housing courts, central park, lake and public pier' },
+        ].map(({ name, label, alt }) => {
+          const plan = img(P, `plan-${name}-harbour`);
+          return (
+            <figure class="up-pf-fig">
+              <a href={plan.src} aria-label={`View full-size plan: ${label}`}>
+                <img src={plan.small} srcset={`${plan.small} 720w, ${plan.src} 1254w`} sizes="(min-width: 700px) 20vw, min(320px, 100vw)" alt={alt} width="1254" height="1254" loading="lazy" decoding="async" />
+              </a>
+              <figcaption>{label}</figcaption>
+            </figure>
+          );
+        })}
+      </div>
     </div>
     <figure class="up-pf-fig">
       <img src={img(P, 'harbour-panorama').small} srcset={`${img(P, 'harbour-panorama').small} 720w, ${img(P, 'harbour-panorama').src} 2400w`} sizes="100vw" alt="Panorama of the Charleston waterfront from the harbour with the Union Pier proposal at the water’s edge" loading="lazy" decoding="async" />
@@ -69,34 +106,68 @@ const waterViews = [
 
   <!-- 03–04 -->
   <section class="up-pf-chapter" aria-labelledby="up-pf-2">
-    <header class="up-pf-head">
-      <p class="up-pf-kicker">Context / location + history</p>
-      <h2 id="up-pf-2">A port at the city’s edge.</h2>
-      <p class="up-pf-copy">Union Pier occupies about 70 acres on the Cooper River. Market and East Bay Street connect the site to the peninsula. Over three and a half centuries, wharves, fill and railways extended the city into the harbour.</p>
-    </header>
-    <div class="up-pf-grid up-pf-grid--2">
-      <figure class="up-pf-fig"><img src={img(D, 'l01-view').small} srcset={`${img(D, 'l01-view').small} 720w, ${img(D, 'l01-view').src} 2400w`} sizes="(min-width: 700px) 50vw, 100vw" alt="Location maps: South Carolina, Charleston and Union Pier" loading="lazy" decoding="async" /><figcaption>South Carolina, Charleston, Union Pier</figcaption></figure>
-      <figure class="up-pf-fig"><img src={img(D, 'h01-view').small} srcset={`${img(D, 'h01-view').small} 720w, ${img(D, 'h01-view').src} 2400w`} sizes="(min-width: 700px) 50vw, 100vw" alt="Charleston and Union Pier through five eras, from the colonial town to today" loading="lazy" decoding="async" /><figcaption>3.5 centuries of building the edge. Views reconstructed from historic surveys and the 1949 Halsey high-ground map.</figcaption></figure>
-    </div>
-    <p class="up-pf-sub">Existing site / five thematic studies</p>
-    <div class="up-pf-grid up-pf-grid--6">
-      {studies.map(([id, label]) => (
-        <figure class="up-pf-fig"><img src={img(D, `${id}-view`).small} alt={`Existing site study: ${label}`} loading="lazy" decoding="async" /><figcaption>{label}</figcaption></figure>
+    <div class="up-location-grid">
+      <header class="up-pf-head">
+        <p class="up-pf-kicker">Context / location + history</p>
+        <h2 id="up-pf-2">A port at the city’s edge.</h2>
+        <p class="up-pf-copy">Union Pier occupies about 70 acres on the Cooper River. Market and East Bay Street connect the site to the peninsula. Over three and a half centuries, wharves, fill and railways extended the city into the harbour.</p>
+      </header>
+      {locations.map((label, i) => (
+        <figure class="up-pf-fig">
+          <img src={contextImage(`location-${i+1}`)} width="640" height="640" alt={['Charleston on the South Carolina coast', 'Union Pier on the eastern shore of the peninsula', 'The port footprint beside the street grid'][i]} loading="lazy" />
+          <figcaption>{label}</figcaption>
+        </figure>
       ))}
     </div>
-    <header class="up-pf-head up-pf-head--follow">
-      <h2>Read the city before the site.</h2>
+    <section class="up-context-group" aria-labelledby="up-pf-history-title">
+      <h3 id="up-pf-history-title">How the waterfront grew</h3>
+      <p class="up-pf-copy">The maps trace the approximate growth of the city across five eras. The rust outline marks today’s Union Pier footprint for comparison. The black-and-white views are illustrative reconstructions.</p>
+      <div class="up-era-grid">
+        {eras.map(([period, label], i) => (
+          <figure class="up-pf-fig">
+            <img src={contextImage(`growth-${i+1}`)} width="680" height="680" alt={`Approximate extent of development on the Charleston peninsula, ${period}`} loading="lazy" />
+            <img src={contextImage(`era-${i+1}`)} width="680" height="680" alt={`Illustrative waterfront view: ${label}`} loading="lazy" />
+            <figcaption><strong>{period}</strong> · {label}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
+    <section class="up-context-group" aria-labelledby="up-site-studies">
+      <h3 id="up-site-studies">Existing site studies</h3>
+      <p class="up-pf-copy">The dotted boundary locates Union Pier between the street grid and the Cooper River. All five studies share the same scale, with the harbour at the top.</p>
+      <div class="up-map-strip up-site-strip">
+        {studies.map(([id, label]) => (
+          <figure class="up-pf-fig">
+            <a href={contextImage(`site-${id}`)} aria-label={`View full-size map: ${label}`}>
+              <img src={contextImage(`site-${id}`)} width="1152" height="1152" alt={`Union Pier and the Cooper River, ${label.toLowerCase()} study`} loading="lazy" />
+            </a>
+            <figcaption>{label}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
+    <section class="up-context-group" aria-labelledby="up-peninsula-studies">
+      <h3 id="up-peninsula-studies">Read the city before the site.</h3>
       <p class="up-pf-copy">The peninsula studies compare built fabric, made land, land use, open space and neighbourhoods.</p>
-    </header>
-    <div class="up-pf-grid up-pf-grid--6">
-      {peninsula.map(([id, label]) => (
-        <figure class="up-pf-fig"><img src={img(D, `${id}-view`).small} alt={`Peninsula study: ${label}`} loading="lazy" decoding="async" /><figcaption>{label}</figcaption></figure>
-      ))}
-    </div>
-    <figure class="up-pf-fig">
-      <img src={img(D, 'c10-view').small} srcset={`${img(D, 'c10-view').small} 720w, ${img(D, 'c10-view').src} 2400w`} sizes="100vw" alt="Battery wall: conceptual profile across the peninsula" loading="lazy" decoding="async" />
-      <figcaption>Battery wall / conceptual peninsula profile</figcaption>
-    </figure>
+      <div class="up-map-strip up-peninsula-strip">
+        {peninsula.map(({ id, label, key }) => (
+          <figure class="up-pf-fig">
+            <a href={contextImage(`${id}-square`)} aria-label={`View full-size map: ${label}`}>
+              <img src={contextImage(`${id}-square`)} width="1152" height="1152" alt={`Charleston peninsula study: ${label}`} loading="lazy" />
+            </a>
+            <figcaption>
+              <strong>{label}</strong>
+              <ul class="up-map-key" tabindex={key.length > 4 ? 0 : undefined} aria-label={`${label} legend`}>
+                {key.map(([name, color, symbol]) => (
+                  <li><span class:list={{ 'up-line-swatch': symbol === 'line' }} style={{ backgroundColor: color }} aria-hidden="true"></span>{name}</li>
+                ))}
+              </ul>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+    </section>
+    <p class="up-pf-kicker">Map data <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> and City of Charleston. Historical shoreline interpretation from the 1949 Halsey map.</p>
   </section>
 
   <!-- 05–06 -->
@@ -106,16 +177,18 @@ const waterViews = [
       <h2 id="up-pf-3">A park holds the quarters together.</h2>
       <p class="up-pf-copy">Housing and shops frame a shared park, linking neighbourhood courts to the market and waterfront.</p>
     </header>
-    <figure class="up-pf-fig up-pf-plan">
-      <div class="up-pf-plan__stage">
-        <img src={img(P, 'site-plan').small} srcset={`${img(P, 'site-plan').small} 720w, ${img(P, 'site-plan').src} 2400w`} sizes="100vw" alt="Site plan of the proposal, harbour at top, with the eight site elements numbered" loading="lazy" decoding="async" />
-        {elements.map(e => <span class="up-pf-plan__pin" style={`left:${e.x}%;top:${e.y}%`} aria-hidden="true">{e.n}</span>)}
-      </div>
-      <figcaption>Site plan / harbour at top / numbered site elements</figcaption>
-    </figure>
-    <ol class="up-pf-legend">
-      {elements.map(e => <li><b>{e.n}</b> {e.label}</li>)}
-    </ol>
+    <div class="up-plan-layout">
+      <figure class="up-pf-fig up-pf-plan">
+        <div class="up-pf-plan__stage">
+          <img src={img(P, 'site-plan-harbour').small} srcset={`${img(P, 'site-plan-harbour').small} 720w, ${img(P, 'site-plan-harbour').src} 1494w`} sizes="(min-width: 700px) 80vw, 100vw" width="1494" height="1052" alt="Overhead view of Union Pier with waves breaking against the pier and eight numbered site elements" loading="lazy" decoding="async" />
+          {elements.map(e => <span class="up-pf-plan__pin" style={`left:${e.x}%;top:${e.y}%`} aria-hidden="true">{e.n}</span>)}
+        </div>
+        <figcaption>Site plan / harbour at top / numbered site elements</figcaption>
+      </figure>
+      <ol class="up-pf-legend" aria-label="Site plan index">
+        {elements.map(e => <li><b>{e.n}</b> {e.label}</li>)}
+      </ol>
+    </div>
   </section>
 
   <!-- 07–08 -->
@@ -168,32 +241,100 @@ const waterViews = [
   </section>
 </div>
 
+<script>
+  // Keep four complete entries visible even when a label wraps.
+  for (const legend of document.querySelectorAll<HTMLElement>('.up-map-key[tabindex]')) {
+    const firstFour = Array.from(legend.children).slice(0, 4);
+    const observer = new ResizeObserver(() => {
+      const top = firstFour[0].getBoundingClientRect().top;
+      const bottom = firstFour[3].getBoundingClientRect().bottom;
+      const next = `${Math.ceil(bottom - top)}px`;
+      if (legend.style.maxBlockSize !== next) legend.style.maxBlockSize = next;
+    });
+    firstFour.forEach(entry => observer.observe(entry));
+  }
+</script>
+
 <style>
   .up-pf { min-width: 0; color: var(--_tokens---color--fg); }
-  .up-pf-chapter { padding: 40px 0 48px; border-top: 1px solid var(--_tokens---color--line-soft); scroll-margin-top: 72px; display: grid; gap: 20px; }
-  .up-pf-head { display: grid; gap: 10px; max-width: 72ch; }
-  .up-pf-head--follow { margin-top: 24px; }
-  .up-pf-kicker { margin: 0; font-size: 11px; line-height: 1.5; letter-spacing: .02em; color: var(--_tokens---color--muted); }
-  .up-pf-head h2 { margin: 0; font-size: clamp(20px, 1rem + .9vw, 30px); line-height: 1.15; font-weight: 500; letter-spacing: -.02em; max-width: 26ch; }
-  .up-pf-copy { margin: 0; font-size: var(--_tokens---type--reading, 14px); line-height: var(--_tokens---leading--reading, 1.6); max-width: var(--_tokens---measure--reading, 68ch); }
-  .up-pf-sub { margin: 8px 0 0; font-size: 11px; color: var(--_tokens---color--muted); }
+  .up-pf-chapter { padding: 40px 0 48px; border-top: 1px solid var(--_tokens---color--line-soft); scroll-margin-top: 72px; display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 20px; }
+  .up-opening, .up-opening__proposal, .up-opening__plans { display:grid; grid-template-columns:minmax(0,1fr); min-width:0; gap:20px; align-content:start; }
+  .up-opening__proposal :global(.gong-slider__stage) { aspect-ratio:2528 / 1696; }
+  .up-opening__proposal :global(.gong-slider__stage img) { border-radius:0; }
+  .up-opening__plans { justify-items:center; scroll-margin-top:72px; }
+  .up-opening__plans figure { width:min(100%,320px); text-align:center; }
+  .up-opening__plans a { display:block; border-radius:50%; }
+  .up-opening__plans img { border-radius:50%; }
+  @media (min-width: 700px) {
+    .up-opening { grid-template-columns:repeat(5,minmax(0,1fr)); column-gap:16px; }
+    .up-opening__proposal { grid-column:span 4; }
+    .up-opening__plans { align-self:end; }
+    .up-opening__plans figure { width:100%; }
+  }
+  .up-pf-head { display: grid; gap: 10px; max-width: var(--_tokens---measure--wide); }
+  .up-pf-kicker { margin: 0; font-family: var(--_tokens---font--mono); font-size: var(--_tokens---type--code); line-height: 1.5; letter-spacing: var(--_tokens---tracking--label); color: var(--_tokens---color--muted); }
+  .up-pf-head h2 { margin: 0; font-family: var(--_tokens---font--sans); font-size: var(--_tokens---type--subhead); line-height: var(--_tokens---leading--subhead); font-weight: var(--_tokens---weight--subhead); letter-spacing: var(--_tokens---tracking--subhead); max-width: 28ch; }
+  .up-pf-copy { margin: 0; font-family: var(--_tokens---font--editorial); font-size: var(--_tokens---type--reading); line-height: var(--_tokens---leading--reading); letter-spacing: var(--_tokens---tracking--reading); max-width: var(--_tokens---measure--reading); }
   .up-pf-fig { margin: 0; min-width: 0; }
   .up-pf-fig img { display: block; width: 100%; height: auto; background: var(--_tokens---color--line-soft); }
-  .up-pf-fig figcaption { padding-top: 8px; font-size: 11px; line-height: 1.45; color: var(--_tokens---color--muted); }
+  .up-pf-fig figcaption { padding-top: 8px; font-size: var(--_tokens---type--code); line-height: 1.5; color: var(--_tokens---color--muted); }
   .up-pf-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
-  .up-pf-grid--6 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .up-pf-plan__stage { position: relative; }
-  .up-pf-plan__pin { position: absolute; transform: translate(-50%, -50%); display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: #fff; color: #111; font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
-  .up-pf-legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px; font-size: var(--_tokens---type--micro, 12px); line-height: 1.45; }
-  .up-pf-legend b { display: inline-block; min-width: 2.2em; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .up-pf-plan__pin { position: absolute; transform: translate(-50%, -50%); display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--_tokens---color--surface-paper); color: #111; font-family: var(--_tokens---font--mono); font-size: var(--_tokens---type--code); font-weight: var(--_tokens---weight--mid); font-variant-numeric: tabular-nums; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+  .up-context-group { display:grid; grid-template-columns:minmax(0,1fr); min-width:0; gap:12px; }
+  .up-peninsula-strip figcaption strong { color:var(--_tokens---color--fg); font-weight:var(--_tokens---weight--base); }
+  .up-map-key { list-style:none; display:grid; gap:3px; margin:8px 0 0; padding:0; }
+  .up-map-key[tabindex] {
+    max-block-size:calc(4lh + 9px);
+    overflow-y:auto;
+    scrollbar-width:thin;
+  }
+  .up-map-key:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+  .up-map-key li { display:flex; align-items:baseline; gap:6px; }
+  .up-map-key li span { width:.85em; height:.85em; flex:none; align-self:start; margin-top:.25em; }
+  .up-map-key li span.up-line-swatch { height:2px; margin-top:.65em; }
+  .up-context-group h3 { margin:0; font-family:var(--_tokens---font--sans); font-size:var(--_tokens---type--lead); font-weight:var(--_tokens---weight--lead); letter-spacing:var(--_tokens---tracking--tight); }
+  .up-location-grid, .up-era-grid { display:grid; align-items:start; gap:16px; min-width:0; }
+  .up-location-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .up-location-grid > header { grid-column:1 / -1; }
+  .up-map-strip {
+    display:grid;
+    grid-template-columns:repeat(5,minmax(min(70vw, 155px),1fr));
+    gap:clamp(12px,1.5vw,24px);
+    overflow-x:auto;
+    overscroll-behavior-x:contain;
+    width:100%;
+    max-width:100%;
+    min-width:0;
+    scroll-snap-type:x proximity;
+    padding-block:4px 8px;
+  }
+  .up-map-strip figure { scroll-snap-align:center; }
+  .up-map-strip a { display:block; }
+  .up-site-strip figure { text-align:center; }
+  .up-site-strip a { border-radius:50%; }
+  .up-site-strip img { border-radius:50%; }
+  .up-map-strip a:focus-visible { outline:2px solid currentColor; outline-offset:-2px; }
+  .up-location-grid img { background:transparent; }
+  .up-era-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .up-era-grid img + img { margin-top:4px; }
+  @media (min-width: 700px) {
+    .up-location-grid, .up-era-grid, .up-map-strip {
+      grid-template-columns:repeat(5,minmax(0,1fr));
+      column-gap:16px;
+    }
+    .up-location-grid > header { grid-column:span 2; }
+  }
+  .up-plan-layout { display:grid; grid-template-columns:minmax(0,1fr); align-items:start; gap:16px; min-width:0; }
+  .up-pf-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: var(--_tokens---type--ui); line-height: 1.45; }
+  .up-pf-legend b { display: inline-block; min-width: 2.2em; font-family: var(--_tokens---font--mono); font-weight: var(--_tokens---weight--mid); font-variant-numeric: tabular-nums; }
   @media (min-width: 700px) {
     .up-pf-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .up-pf-grid--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .up-pf-grid--6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .up-pf-legend { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .up-plan-layout { grid-template-columns: repeat(5,minmax(0,1fr)); }
+    .up-plan-layout .up-pf-plan { grid-column:span 4; }
   }
   @media (min-width: 1024px) {
     .up-pf-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .up-pf-grid--6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   }
 </style>
