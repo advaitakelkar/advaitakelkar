@@ -112,7 +112,10 @@
      preload in Base.astro. At Inter's width the measures below run about
      60 characters at 29em and 64 at 31em. */
   --_tokens---font--editorial: var(--_tokens---font--sans);
-  --_tokens---font--mono:      'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Mono is Inter too (Adi, 2026-12-03: no mono text on the site). The
+     @font-face rules for IBM Plex Mono remain above for an easy revert;
+     restore the preload in Base.astro if bringing it back. */
+  --_tokens---font--mono:      var(--_tokens---font--sans);
 
   /* ── Golden Type Scale (Reading System v2) — base 16px, ratio φ = 1.618 ──
      Fibonacci ratios converge on φ. Main steps are 16·φⁿ; √φ (1.272) half-steps
@@ -133,12 +136,12 @@
   --_tokens---type--card-title: clamp(2.058rem, 1.586rem + 1.938vw, 3.33rem);
   --_tokens---type--title:      clamp(1.618rem, 1.247rem + 1.524vw, 2.618rem);
   --_tokens---type--medium:     var(--_tokens---type--title);
-  --_tokens---type--subhead:    clamp(1.272rem, 1.144rem + 0.5273vw, 1.618rem);
+  --_tokens---type--subhead:    var(--_tokens---type--title);
   --_tokens---type--lead:       clamp(1rem, 0.899rem + 0.4145vw, 1.272rem);
   --_tokens---type--small:      var(--_tokens---type--lead);
-  --_tokens---type--reading:    1rem;
-  --_tokens---type--ui:         0.8125rem;
-  --_tokens---type--micro:      var(--_tokens---type--ui);
+  --_tokens---type--reading:    0.875rem;
+  --_tokens---type--ui:         var(--_tokens---type--reading);
+  --_tokens---type--micro:      var(--_tokens---type--reading);
   --_tokens---type--code:       clamp(0.6875rem, 0.66rem + 0.1vw, 0.75rem);
   --_tokens---type--ultrathin:  var(--_tokens---type--code);
 
@@ -146,7 +149,7 @@
   --_tokens---leading--display:  0.96;
   --_tokens---leading--tight:    1.12;
   --_tokens---leading--heading:  var(--_tokens---leading--tight);
-  --_tokens---leading--subhead:  1.24;
+  --_tokens---leading--subhead:  var(--_tokens---leading--heading);
   --_tokens---leading--ui:       1.4;
   --_tokens---leading--caption:  1.48;
   --_tokens---leading--reading:  1.65;
@@ -154,7 +157,7 @@
   --_tokens---tracking--display: -0.03em;
   --_tokens---tracking--title:   -0.02em;
   --_tokens---tracking--heading: var(--_tokens---tracking--title);
-  --_tokens---tracking--subhead: -0.015em;
+  --_tokens---tracking--subhead: var(--_tokens---tracking--title);
   --_tokens---tracking--tight:   -0.01em;
   --_tokens---tracking--normal:  0em;
   --_tokens---tracking--reading: 0em;
@@ -217,7 +220,7 @@
        ≥ 42    big / hero    400   (regular floor)                       ── */
   --_tokens---weight--h-sm:       600;
   --_tokens---weight--lead:       600;
-  --_tokens---weight--subhead:    550;
+  --_tokens---weight--subhead:    var(--_tokens---weight--title);
   --_tokens---weight--title:      500;
   --_tokens---weight--card-title: 450;
   --_tokens---weight--big:        400;
@@ -655,7 +658,8 @@ img {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--_tokens---color--muted);
+  color: var(--_tokens---color--fg);
+  opacity: 0.5;
   font-family: var(--_tokens---font--mono);
   font-size: var(--_tokens---type--code);
   font-weight: var(--_tokens---weight--regular);
@@ -664,13 +668,18 @@ img {
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
+  transition: opacity var(--_tokens---motion--fast) var(--_tokens---ease);
 }
-/* No arrow. A hovered or focused tag goes bold and italic; it is monospace,
-   so neither changes its width and nothing beside it moves. */
+/* No arrow. A hovered or focused tag steps up to full theme ink, bold and italic. */
 @media (hover: hover) {
-  .hashtag:hover { font-weight: var(--_tokens---weight--semibold); font-style: italic; }
+  .hashtag:hover {
+    opacity: 1;
+    font-weight: var(--_tokens---weight--semibold);
+    font-style: italic;
+  }
 }
 .hashtag:focus-visible {
+  opacity: 1;
   font-weight: var(--_tokens---weight--semibold);
   font-style: italic;
   outline: 2px solid currentColor;
