@@ -6,6 +6,12 @@ from what he says, and verifies.
 
 Last surveyed: **2026-09-09** — HEAD `be65d53`, `pnpm build` = 80 pages.
 
+## Site check fixed on Windows — 4 December 2026
+
+`pnpm check` failed on the PC in `scripts/audit-built-site.py`: HTML was read with the Windows default encoding, and `rel` paths used backslashes (48 false missing fragments). It now reads UTF-8 and compares POSIX paths. Authorized by Adi ("Okay fix and takeover"); pushed to main from the PC.
+
+---
+
 ## Union Pier location, history and site analysis — local review, 20 November 2026
 
 From Adi's earlier Prism H2O boards: three location circles, a 5 x 2 historical timeline board with dated events, six existing site analysis maps with a SWOT panel, plans turned harbour-up, Abstract and Brief in two columns, chapters reordered (103 drawings, 11 chapters). Checks and audits pass. Still to do: six proposed analysis maps, the long site section, plan restyle to the old numbered key, layered Photoshop files. Local only, not committed.

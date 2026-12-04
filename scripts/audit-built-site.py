@@ -17,10 +17,10 @@ class Page(HTMLParser):
   if a.get('srcset') and not a['srcset'].startswith('data:'):
    self.refs += [(tag,'srcset',s.strip().split()[0]) for s in a['srcset'].split(',') if s.strip()]
 pages={p:Page() for p in root.rglob('*.html')}
-for p,h in pages.items():h.feed(p.read_text())
+for p,h in pages.items():h.feed(p.read_text(encoding='utf-8'))
 missing=[];fragments=[];duplicates=[];alts=[];count=0
 for p,h in pages.items():
- rel=str(p.relative_to(root))
+ rel=p.relative_to(root).as_posix()
  for id,n in Counter(h.ids).items():
   if n>1:duplicates.append([rel,id,n])
  if h.missing_alt:alts.append([rel,h.missing_alt])
