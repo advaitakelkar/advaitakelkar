@@ -61,10 +61,15 @@ const pairsFused = q.pairs.map((p: any) => ({
   mergerPoster: publicFileExists(vg(`mergers/${p.slug}.jpg`)) ? vg(`mergers/${p.slug}.jpg`) : undefined,
 }));
 const used = new Set([...diagram, ...evolution, ...pairsFused.map((x: any) => x.src)]);
-const artwork = [...new Set(gallery.filter(g => !used.has(g) && stageOf(g) !== 'module'))];
+const restyleOriginals = new Set(
+  [dec?.restyle?.original, dec?.restyle?.archiveSrc].filter((s): s is string => Boolean(s)),
+);
+const artwork = [...new Set(gallery.filter(g => !used.has(g) && stageOf(g) !== 'module' && !restyleOriginals.has(vgPoster(g) ?? g)))];
 const film = q.film && publicFileExists(vg(`films/${q.film}.mp4`)) ? vg(`films/${q.film}.mp4`) : null;
 const filmPoster = q.film && publicFileExists(vg(`films/${q.film}.jpg`)) ? vg(`films/${q.film}.jpg`) : undefined;
-const renders = [...(q.renders ?? [])].map((r: string) => vg(`posters/${r}.webp`)).filter((s: string) => publicFileExists(s));
+const renders = [...(q.renders ?? [])]
+  .map((r: string) => vg(`posters/${r}.webp`))
+  .filter((s: string) => publicFileExists(s) && !restyleOriginals.has(s));
 const heroPoster = filmPoster ?? vgPoster(artwork[0] ?? evolution[0]);
 
 const hasLoop = dec ? publicFileExists(dec.heroLoop) : false;

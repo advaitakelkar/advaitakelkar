@@ -180,7 +180,12 @@ export interface VgWorldDecember {
   heroAlt: string;
   plates: VgDecemberPlate[];
   /** One 2020 world image and PC Visualiser's 2026 restyle of it, shown side by side. */
-  restyle: { original: string; base: string };
+  restyle: {
+    original: string;
+    base: string;
+    /** Archive URL when the same 2020 render also appears under another path (e.g. VG04's posters/render-01.webp). */
+    archiveSrc?: string;
+  };
 }
 
 const DEC = '/images/virtual-gods/december';
@@ -216,7 +221,11 @@ export const WORLD_DECEMBER: Record<string, VgWorldDecember> = {
     plates: [{ src: `${DEC}/vg03-hero.webp`, title: 'Metallic', alt: 'World 03 metallic render' }],
   },
   vg04: {
-    restyle: { original: `${DEC}/vg04-2020-012-01.webp`, base: `${DEC}/vg04-restyle` },
+    restyle: {
+      original: `${DEC}/vg04-2020-012-01.webp`,
+      base: `${DEC}/vg04-restyle`,
+      archiveSrc: '/images/virtual-gods/vg/posters/render-01.webp',
+    },
     styleLabel: 'Illustrated',
     heroPoster: `${DEC}/vg04-hero-poster.webp`,
     heroLoop: `${DEC}/vg04-hero.mp4`,
