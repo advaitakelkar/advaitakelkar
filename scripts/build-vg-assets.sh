@@ -206,12 +206,13 @@ mov2vid "$MOV/Varun x Sneha.mov"    "$OUT/films/varun-sneha"
 # NOTE: the master is named "Shravan x Ishita" but the merger GIF for that
 # quadrant slot is "Kuldeep x Ishita". Treated as the Kuldeep×Ishita film.
 mov2vid "$MOV/Shravan x Ishita.mov" "$OUT/films/kuldeep-ishita"
-# Quadrant films. VG04 is the Marx×Zaha quadrant (its Methodology poster names
-# those four architects); VG01–03 map to the other three, order unconfirmed.
+# Quadrant films. Visually verified against world posters/stills:
+# source VG03.mov is the striped Burle Marx×Hadid vessel (VG04) and
+# source VG04.mov is the rose-red floating stairs/arches/bowls (VG03).
 mov2vid "$MOV/VG01.mov" "$OUT/films/quadrant-vg01"
 mov2vid "$MOV/VG02.mov" "$OUT/films/quadrant-vg02"
-mov2vid "$MOV/VG03.mov" "$OUT/films/quadrant-vg03"
-mov2vid "$MOV/VG04.mov" "$OUT/films/quadrant-vg04"
+mov2vid "$MOV/VG04.mov" "$OUT/films/quadrant-vg03"
+mov2vid "$MOV/VG03.mov" "$OUT/films/quadrant-vg04"
 
 echo "── posters, methodology strips, final renders ──"
 still2webp "$SRC/VG_Process.jpg" "$OUT/wheel.webp" 2400
