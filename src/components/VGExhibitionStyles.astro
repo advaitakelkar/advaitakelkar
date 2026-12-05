@@ -134,4 +134,129 @@
   .vge-entrance { display: grid; gap: clamp(28px, 5vw, 64px); align-items: center; }
   @media (min-width: 1024px) { .vge-entrance { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); } }
   .vge-entrance .vge-title { font-size: var(--_tokens---type--big); font-weight: var(--_tokens---weight--big); line-height: 0.95; }
+
+  /* ── December looks ──
+     Set on the whole room (ExhibitionLayout's lightbox carries data-vg-world),
+     by overriding the site tokens locally, so every part of the room — bar,
+     prose, 3D cover, compass lists — takes the look without its own rule.
+     The work itself still sits on the pale ground (--vge-ground). */
+  [data-vg-world] { --vge-glow: none; }
+  [data-vg-world="vg01"] {
+    --_tokens---color--bg: #0c0820;
+    --_tokens---color--fg: #f4eeff;
+    --_tokens---color--muted: #b9a9dc;
+    --_tokens---color--line-soft: rgb(217 70 239 / 0.26);
+    --_tokens---color--line: rgb(56 189 248 / 0.4);
+    --ex-accent: #e066c4;
+    --vge-glow: 0 0 0 1px rgb(56 189 248 / 0.35), 0 24px 70px rgb(217 70 239 / 0.3), 0 0 120px rgb(56 189 248 / 0.18);
+    color-scheme: dark;
+  }
+  [data-vg-world="vg02"] {
+    --_tokens---color--bg: #f1e9dc;
+    --_tokens---color--fg: #1a1410;
+    --_tokens---color--muted: #5a4638;
+    --_tokens---color--line-soft: rgb(26 20 16 / 0.22);
+    --_tokens---color--line: #1a1410;
+    --ex-accent: #a9411b;
+    --vge-glow: 6px 6px 0 #1a1410;
+    color-scheme: light;
+  }
+  [data-vg-world="vg03"] {
+    --_tokens---color--bg: #060505;
+    --_tokens---color--fg: #f3e6df;
+    --_tokens---color--muted: #c49a80;
+    --_tokens---color--line-soft: rgb(200 127 86 / 0.28);
+    --_tokens---color--line: rgb(200 127 86 / 0.5);
+    --ex-accent: #c87f56;
+    --vge-glow: 0 0 0 1px rgb(200 127 86 / 0.4), 0 30px 80px rgb(200 127 86 / 0.16);
+    color-scheme: dark;
+  }
+  [data-vg-world="vg04"] {
+    --_tokens---color--bg: #faf8f2;
+    --_tokens---color--fg: #141414;
+    --_tokens---color--muted: #4b555c;
+    --_tokens---color--line-soft: rgb(20 20 20 / 0.18);
+    --_tokens---color--line: #141414;
+    --ex-accent: #1378a8;
+    --vge-glow: 6px 6px 0 rgb(20 20 20 / 0.16);
+    color-scheme: light;
+  }
+  .ex-lightbox[data-vg-world] {
+    background: var(--_tokens---color--bg);
+    color: var(--_tokens---color--fg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  /* Newsprint: a faint halftone over the comic world's paper. */
+  .ex-lightbox[data-vg-world="vg02"] {
+    background-image: radial-gradient(rgb(26 20 16 / 0.07) 1px, transparent 1.2px);
+    background-size: 6px 6px;
+  }
+  .ex-lightbox[data-vg-world="vg01"] {
+    background-image: radial-gradient(90% 60% at 80% 0%, rgb(217 70 239 / 0.16), transparent 70%), radial-gradient(70% 50% at 0% 100%, rgb(56 189 248 / 0.1), transparent 70%);
+  }
+  .ex-lightbox[data-vg-world="vg03"] {
+    background-image: radial-gradient(80% 50% at 50% 0%, rgb(200 127 86 / 0.1), transparent 70%);
+  }
+
+  /* ── world hero: the world's name beside its December render or loop ── */
+  .vge-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    gap: clamp(24px, 4vw, 48px);
+    align-items: center;
+  }
+  .vge-hero__meta { display: grid; gap: 16px; align-content: start; }
+  .vge-hero__stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: var(--_tokens---radius--small);
+    overflow: hidden;
+    box-shadow: var(--vge-glow);
+    background: var(--_tokens---color--bg);
+    animation: vge-enter 700ms var(--_tokens---ease-out) both;
+  }
+  .vge-hero__media { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .vge-hero__media--contain { object-fit: contain; }
+  /* The poster sits under the loop, so the loop fades in over the same frame. */
+  .vge-hero__stage video { position: absolute; inset: 0; opacity: 0; transition: opacity var(--_tokens---motion--slow) ease; }
+  .vge-hero__stage video.is-playing { opacity: 1; }
+  @keyframes vge-enter { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }
+
+  .vge-december-plate {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border-radius: var(--_tokens---radius--small);
+    box-shadow: var(--vge-glow);
+  }
+
+  /* Pair cards inside each world */
+  .vge-pair-card {
+    display: grid;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid var(--_tokens---color--line-soft);
+    border-radius: var(--_tokens---radius--small);
+    color: var(--_tokens---color--fg);
+    text-decoration: none;
+    transition: border-color var(--_tokens---motion--base) ease, transform var(--_tokens---motion--base) var(--_tokens---ease-out);
+  }
+  @media (hover: hover) { .vge-pair-card:hover { border-color: var(--ex-accent); transform: translateY(-2px); } }
+  .vge-pair-card__head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .vge-pair-card__title { font-size: var(--_tokens---type--small); font-weight: var(--_tokens---weight--base); }
+  .vge-pair-card__arrow { font-family: var(--_tokens---font--mono); font-size: var(--_tokens---type--code); color: var(--ex-accent); }
+  .vge-pair-card__people { margin: 0; font-size: var(--_tokens---type--micro); color: var(--_tokens---color--muted); }
+
+  @media (max-width: 1023.98px) {
+    .vge-hero { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .vge-hero__stage { animation: none; }
+    .vge-hero__stage video { transition: none; }
+    .vge-pair-card { transition: none; }
+    .vge-pair-card:hover { transform: none; }
+  }
 </style>

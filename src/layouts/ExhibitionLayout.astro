@@ -1,44 +1,42 @@
 ---
 import Icon from '../components/Icon.astro';
-// Chrome for the Virtual Gods exhibition.
+import VGWheel from '../components/VGWheel.astro';
+import { getEntry } from 'astro:content';
+// Chrome for the Virtual Gods exhibition rooms (a world, a pair).
 //
-// The site's INDEX rail stays put and stays active — the exhibition is part of
-// the site, not a detour out of it. What sits beside the rail is a lightbox
-// surface: the same frosted glass as the side nav and breadcrumb, holding the
-// exhibition on top of the page rather than replacing it.
-//
-// No Breadcrumb and no Footer: the lightbox bar carries its own trail, and a
-// pill cloud under an exhibition would be noise.
+// The site's INDEX rail stays put; beside it sits a lightbox surface holding
+// the room. A world's December look is set here, on the whole surface, so the
+// room takes it the moment you enter. The wheel comes along as a compass:
+// docked beside the room from 1024 up, behind a round button below that.
 import Base from './Base.astro';
 import SideNav from '../components/SideNav.astro';
 
 export interface Props {
   title: string;
   description?: string;
-  /** Trail after "Virtual Gods", e.g. [{label:'Marx × Zaha', href:'/virtual-gods/marx-zaha'}] */
+  /** Trail after "Virtual Gods", e.g. [{label:'VG04', href:'/virtual-gods/vg04'}] */
   trail?: Array<{ label: string; href?: string }>;
   /** Quadrant hue; tints the rule, the active thumb and the step markers. */
   accent?: string;
+  /** vg01–vg04: the world whose December look the room takes. */
+  world?: string;
+  /** Quadrant slug, or `quadrant/pair`: where the compass marks you. */
+  compass?: string;
 }
 
-const { title, description, trail = [], accent } = Astro.props;
+const { title, description, trail = [], accent, world, compass } = Astro.props;
 const currentPath = Astro.url.pathname;
+const quadrants = compass ? (await getEntry('exhibitions', 'virtual-gods'))!.data.quadrants : [];
 ---
 
 <Base title={title} description={description}>
-  <script is:inline>
-    if (window.parent !== window && new URLSearchParams(location.search).get('embedded') === '1') {
-      document.documentElement.classList.add('vg-embedded');
-      document.addEventListener('DOMContentLoaded', () => window.parent.postMessage({ type: 'vg-ready' }, location.origin));
-    }
-  </script>
   <div class="page-wrap">
     <SideNav currentPath={currentPath} />
 
-    <div class="ex-lightbox" style={accent ? `--ex-accent: ${accent}; --q: ${accent}` : undefined}>
+    <div class="ex-lightbox" data-vg-world={world} style={accent ? `--ex-accent: ${accent}; --q: ${accent}` : undefined}>
       <header class="ex-bar">
         <nav class="ex-bar__trail" aria-label="Exhibition">
-          <a href="/projects/virtual-gods" class="ex-bar__home">Virtual Gods</a>
+          <a href="/virtual-gods" class="ex-bar__home">Virtual Gods</a>
           {trail.map(t => (
             <>
               <span class="ex-bar__sep" aria-hidden="true">/</span>
@@ -49,28 +47,33 @@ const currentPath = Astro.url.pathname;
           ))}
         </nav>
 
-        <a href="/projects/virtual-gods" class="ex-bar__exit" data-ex-exit aria-label="Return to exhibition map">
-          <span class="ex-bar__exit-text">Map</span>
+        <a href="/virtual-gods" class="ex-bar__exit" data-ex-exit aria-label="Return to the exhibition wheel">
+          <span class="ex-bar__exit-text">Wheel</span>
           <Icon name="close" />
         </a>
       </header>
 
-      <main class="ex-main">
-        <slot />
-      </main>
+      <div class:list={['ex-body', compass && 'has-compass']}>
+        <main class="ex-main">
+          <slot />
+        </main>
+        {compass && (
+          <>
+            <button type="button" class="ex-compass-btn" aria-expanded="false" aria-controls="ex-compass" data-compass-btn>
+              <span class="ex-compass-btn__ring" aria-hidden="true"></span>
+              <span class="ex-compass-btn__label">Wheel</span>
+            </button>
+            <aside class="ex-compass" id="ex-compass" aria-label="Exhibition compass" data-compass>
+              <VGWheel quadrants={quadrants} mode="compass" current={compass} />
+              <a class="ex-compass__lobby" href="/virtual-gods">Open the full wheel</a>
+            </aside>
+          </>
+        )}
+      </div>
     </div>
   </div>
 </Base>
 
-<style is:global>
-  html.vg-embedded .vge { max-width: none; margin-inline: 0; padding-inline: 0; width: 100%; }
-  html.vg-embedded .vge-head .vge-kicker { display: none; }
-  html.vg-embedded .ex-bar, html.vg-embedded .page-wrap > :not(.ex-lightbox) { display: none; }
-  html.vg-embedded .ex-lightbox { inset: auto; position: relative; width: 100%; overflow: visible; backdrop-filter: none; background: var(--_tokens---color--bg); }
-  html.vg-embedded .ex-main { flex: none; overflow: visible; }
-  html.vg-embedded .page-wrap { min-height: 0; }
-  html.vg-embedded, html.vg-embedded body { min-height: 0; height: auto; }
-</style>
 <style>
   .page-wrap {
     display: flex;
@@ -177,6 +180,99 @@ const currentPath = Astro.url.pathname;
     .ex-bar__exit-text { display: none; }
     .ex-bar__exit { padding: 8px; }
   }
+
+  .ex-body { flex: 1; min-height: 0; display: flex; }
+
+  /* ── the compass ── */
+  .ex-compass__lobby {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    font-family: var(--_tokens---font--mono);
+    font-size: var(--_tokens---type--code);
+    color: var(--_tokens---color--muted);
+    text-decoration: none;
+  }
+  @media (hover: hover) { .ex-compass__lobby:hover { color: var(--_tokens---color--fg); } }
+
+  @media (min-width: 1024px) {
+    .ex-compass-btn { display: none; }
+    .ex-compass {
+      flex-shrink: 0;
+      width: clamp(220px, 19vw, 300px);
+      padding: 24px clamp(16px, 1.6vw, 24px) 24px 0;
+      box-sizing: border-box;
+      overflow-y: auto;
+      display: grid;
+      align-content: start;
+      gap: 8px;
+    }
+  }
+
+  @media (max-width: 1023.98px) {
+    .ex-compass-btn {
+      position: fixed;
+      right: 16px;
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      z-index: 96;
+      display: grid;
+      place-items: center;
+      width: 60px;
+      height: 60px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: #f2f2f2;
+      box-shadow: 0 0 0 2px var(--ex-accent), 0 10px 30px rgb(0 0 0 / 0.28);
+      cursor: pointer;
+    }
+    /* A miniature of the wheel: four quadrant arcs around a dot. */
+    .ex-compass-btn__ring {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle, #161616 0 3px, transparent 3.5px),
+        conic-gradient(#e5b93c 0 25%, #e8548e 0 50%, #4fb3e4 0 75%, #b5479b 0 100%);
+      -webkit-mask: radial-gradient(circle, #000 0 3.5px, transparent 4px 11px, #000 11.5px);
+      mask: radial-gradient(circle, #000 0 3.5px, transparent 4px 11px, #000 11.5px);
+      transition: transform var(--_tokens---motion--slow) var(--_tokens---ease-out);
+    }
+    .ex-compass-btn[aria-expanded="true"] .ex-compass-btn__ring { transform: rotate(90deg); }
+    .ex-compass-btn__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .ex-compass-btn:focus-visible { outline: 3px solid var(--_tokens---color--fg); outline-offset: 3px; }
+
+    .ex-compass {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+      z-index: 95;
+      max-width: 440px;
+      max-height: calc(100svh - 120px);
+      margin-left: auto;
+      padding: 18px 18px 8px;
+      box-sizing: border-box;
+      overflow-y: auto;
+      /* display:none while shut, so the wheel inside knows it is off screen and plays nothing. */
+      display: none;
+      gap: 6px;
+      border-radius: 24px;
+      background: color-mix(in srgb, var(--_tokens---color--bg) 88%, transparent);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 0 0 1px var(--_tokens---color--line-soft), 0 20px 60px rgb(0 0 0 / 0.3);
+      transform-origin: bottom right;
+      transition: opacity var(--_tokens---motion--base) ease, transform var(--_tokens---motion--base) var(--_tokens---ease-out);
+    }
+    .ex-compass.is-open { display: grid; }
+    @starting-style { .ex-compass.is-open { opacity: 0; transform: translateY(12px) scale(0.96); } }
+    .has-compass .ex-main { padding-bottom: 88px; box-sizing: border-box; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ex-compass, .ex-compass-btn__ring { transition: none; }
+  }
 </style>
 
 <script>
@@ -187,7 +283,7 @@ const currentPath = Astro.url.pathname;
     (window as any)._exKeys = true;
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
-      if (document.querySelector('[data-ex-modal].is-open')) return;
+      if (document.querySelector('[data-ex-modal].is-open, [data-compass].is-open')) return;
       // Don't fight the side nav panel when it's open over the lightbox.
       if (document.querySelector('.sn-panel.is-open')) return;
       const crumbs = Array.from(document.querySelectorAll('.ex-bar__trail a')) as HTMLAnchorElement[];
@@ -198,4 +294,26 @@ const currentPath = Astro.url.pathname;
   }
   initExhibitionKeys();
   document.addEventListener('astro:after-swap', initExhibitionKeys);
+
+  // Below 1024 the compass is a sheet behind the round button.
+  function initCompass() {
+    const btn = document.querySelector<HTMLButtonElement>('[data-compass-btn]');
+    const sheet = document.querySelector<HTMLElement>('[data-compass]');
+    if (!btn || !sheet || btn.dataset.ready) return;
+    btn.dataset.ready = 'true';
+    const set = (open: boolean) => {
+      sheet.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', String(open));
+    };
+    btn.addEventListener('click', () => set(!sheet.classList.contains('is-open')));
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && sheet.classList.contains('is-open')) { set(false); btn.focus(); }
+    });
+    document.addEventListener('pointerdown', (e) => {
+      const t = e.target as Node;
+      if (sheet.classList.contains('is-open') && !sheet.contains(t) && !btn.contains(t)) set(false);
+    });
+  }
+  initCompass();
+  document.addEventListener('astro:after-swap', initCompass);
 </script>

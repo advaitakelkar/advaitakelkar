@@ -162,3 +162,87 @@ export function isPersons(src: string, name: string): boolean {
 export function isPairsFusion(src: string, members: { name: string }[]): boolean {
   return stageOf(src) === 'fusion' && members.every(m => isPersons(src, m.name));
 }
+// ── December looks: each world's 2026 renders (web-sized WebP, Adi's own) ──
+//
+// heroLoop is the hook for PC Visualiser's animated loops
+// (C:\ComfyUI\output\VG\web_loops\): drop `<world>-hero.mp4` (720px, H.264,
+// faststart, no audio) into public/images/virtual-gods/december/ and the
+// world page plays it over the poster. Until then the poster stands alone.
+
+export interface VgDecemberPlate { src: string; title: string; alt: string }
+
+export interface VgWorldDecember {
+  /** Adi's name for the look. */
+  styleLabel: string;
+  heroPoster: string;
+  heroLoop: string;
+  heroAlt: string;
+  plates: VgDecemberPlate[];
+}
+
+const DEC = '/images/virtual-gods/december';
+export const VG_LOBBY_BACKDROP = `${DEC}/lobby-artwork.webp`;
+
+export const WORLD_DECEMBER: Record<string, VgWorldDecember> = {
+  vg01: {
+    styleLabel: 'UV',
+    heroPoster: `${DEC}/vg01-hero.webp`,
+    heroLoop: `${DEC}/vg01-hero.mp4`,
+    heroAlt: 'World 01 in UV: violet and cyan forms glowing in a deep indigo space',
+    plates: [
+      { src: `${DEC}/vg01-uv-01.webp`, title: 'World UV 01', alt: 'World 01 UV render 01' },
+      { src: `${DEC}/vg01-uv-02.webp`, title: 'World UV 02', alt: 'World 01 UV render 02' },
+    ],
+  },
+  vg02: {
+    styleLabel: 'Comic crisp',
+    heroPoster: `${DEC}/vg02-hero.webp`,
+    heroLoop: `${DEC}/vg02-hero.mp4`,
+    heroAlt: 'World 02 drawn as a crisp comic spread in ink and terracotta',
+    plates: [],
+  },
+  vg03: {
+    styleLabel: 'Metallic',
+    heroPoster: `${DEC}/vg03-hero.webp`,
+    heroLoop: `${DEC}/vg03-hero.mp4`,
+    heroAlt: 'World 03 rendered in copper against a black void',
+    plates: [],
+  },
+  vg04: {
+    styleLabel: 'Illustrated',
+    heroPoster: `${DEC}/vg04-illustrated-hero.webp`,
+    heroLoop: `${DEC}/vg04-hero.mp4`,
+    heroAlt: 'World 04 illustrated: whale lattice',
+    plates: [
+      { src: `${DEC}/vg04-illustrated-lattice.webp`, title: 'Interior lattice', alt: 'World 04 illustrated: interior lattice' },
+      { src: `${DEC}/vg04-illustrated-heat.webp`, title: 'Heat', alt: 'World 04 illustrated: heat' },
+      { src: `${DEC}/vg04-illustrated-kaleidoscope.webp`, title: 'Kaleidoscope', alt: 'World 04 illustrated: kaleidoscope' },
+      { src: `${DEC}/vg04-illustrated-shell.webp`, title: 'Floating shell', alt: 'World 04 illustrated: floating shell' },
+    ],
+  },
+};
+
+// ── The artists: one list, derived from the YAML members ──
+//
+// The YAML is the only place a person is assigned to a pair, so the list and
+// the cross-wheel arcs both read from here. Anyone who sits in more than one
+// world gets an arc linking their modules.
+
+export interface VgArtistSeat { q: string; number: string; color: string; pair: string; module?: string; architect: string }
+export interface VgArtist { name: string; key: string; seats: VgArtistSeat[] }
+
+export const artistKey = (name: string) => name.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
+
+export function artistsOf(quadrants: any[]): VgArtist[] {
+  const byName = new Map<string, VgArtist>();
+  for (const q of [...quadrants].sort((a, b) => a.number.localeCompare(b.number))) {
+    for (const p of q.pairs) {
+      for (const m of p.members) {
+        const a = byName.get(m.name) ?? { name: m.name, key: artistKey(m.name), seats: [] };
+        a.seats.push({ q: q.slug, number: q.number, color: q.color, pair: p.slug, module: m.module, architect: m.architect });
+        byName.set(m.name, a);
+      }
+    }
+  }
+  return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
+}

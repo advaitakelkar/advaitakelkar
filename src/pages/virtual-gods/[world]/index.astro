@@ -1,26 +1,41 @@
 ---
 // One world of the exhibition: four people, two pairs, one surreal world.
-// Its archv.in text (process, and for three of the four a poem), the two
-// pairs that fused into it, the model, the film, and the renders — the
-// final artwork.
+// The room takes the world's December look (UV, Comic crisp, Metallic,
+// Illustrated — see WORLD_DECEMBER in lib/vg.ts, which also holds the hero-loop
+// hook), then the 2020 archive: 3D model, film, prose, pairs, process, renders.
 import { getEntry } from 'astro:content';
 import VGModel from '../../../components/VGModel.astro';
 import VGMedia from '../../../components/VGMedia.astro';
 import ExhibitionLayout from '../../../layouts/ExhibitionLayout.astro';
 import VGExhibitionStyles from '../../../components/VGExhibitionStyles.astro';
 import { publicFileExists } from '../../../lib/content';
-import { WORLD_URL, stageOf, isPairsFusion, vgPoster } from '../../../lib/vg';
+import {
+  WORLD_URL,
+  WORLD_DECEMBER,
+  PAIR,
+  worldHref,
+  pairHref,
+  stageOf,
+  isPairsFusion,
+  vgPoster,
+} from '../../../lib/vg';
 
 export async function getStaticPaths() {
   const ex = await getEntry('exhibitions', 'virtual-gods');
   const qs = [...ex!.data.quadrants].sort((a, b) => a.number.localeCompare(b.number));
-  return qs.map((q: any) => ({
+  return qs.map((q: any, idx: number) => ({
     params: { world: WORLD_URL[q.slug] },
-    props: { q },
+    props: {
+      q,
+      prevWorld: qs[(idx + qs.length - 1) % qs.length],
+      nextWorld: qs[(idx + 1) % qs.length],
+    },
   }));
 }
 
-const { q } = Astro.props as any;
+const { q, prevWorld, nextWorld } = Astro.props as any;
+const worldId = WORLD_URL[q.slug] as 'vg01' | 'vg02' | 'vg03' | 'vg04';
+const dec = WORLD_DECEMBER[worldId];
 const vg = (rel: string) => `/images/virtual-gods/vg/${rel}`;
 const gallery: string[] = q.gallery ?? [];
 const people = q.pairs.flatMap((p: any) => p.members);
@@ -37,12 +52,24 @@ for (const t of body) {
 
 const diagram = gallery.filter(g => /Process-Diagram/i.test(g));
 const evolution = gallery.filter(g => /Evolution/i.test(g));
-const pairsFused = q.pairs.map((p: any) => ({ p, src: gallery.find(g => isPairsFusion(g, p.members)) }));
+const pairsFused = q.pairs.map((p: any) => ({
+  p,
+  meta: PAIR[p.slug],
+  href: pairHref(q.slug, p.slug),
+  src: gallery.find(g => isPairsFusion(g, p.members)),
+  mergerMp4: publicFileExists(vg(`mergers/${p.slug}.mp4`)) ? vg(`mergers/${p.slug}.mp4`) : null,
+  mergerPoster: publicFileExists(vg(`mergers/${p.slug}.jpg`)) ? vg(`mergers/${p.slug}.jpg`) : undefined,
+}));
 const used = new Set([...diagram, ...evolution, ...pairsFused.map((x: any) => x.src)]);
 const artwork = [...new Set(gallery.filter(g => !used.has(g) && stageOf(g) !== 'module'))];
 const film = q.film && publicFileExists(vg(`films/${q.film}.mp4`)) ? vg(`films/${q.film}.mp4`) : null;
+const filmPoster = q.film && publicFileExists(vg(`films/${q.film}.jpg`)) ? vg(`films/${q.film}.jpg`) : undefined;
 const renders = [...(q.renders ?? [])].map((r: string) => vg(`posters/${r}.webp`)).filter((s: string) => publicFileExists(s));
-const heroPoster = vgPoster(artwork[0] ?? evolution[0]);
+const heroPoster = filmPoster ?? vgPoster(artwork[0] ?? evolution[0]);
+
+const hasLoop = dec ? publicFileExists(dec.heroLoop) : false;
+let stageNum = 0;
+const nextStage = () => String(++stageNum).padStart(2, '0');
 ---
 
 <ExhibitionLayout
@@ -50,21 +77,69 @@ const heroPoster = vgPoster(artwork[0] ?? evolution[0]);
   description={`${q.number}: ${q.architects.join(', ')} — four people, two pairs, one world. Virtual Gods, ARCHV 2020.`}
   trail={[{ label: q.number }]}
   accent={q.color}
+  world={worldId}
+  compass={q.slug}
 >
   <VGExhibitionStyles />
   <div class="vge">
-    <div class="vge-layout vge-layout--content">
-
+    <div class="vge-world">
       <article>
-        <header class="vge-head">
-          <p class="vge-kicker">{q.number} · a world</p>
-          <h1 class="vge-title">{q.number}</h1>
-          <p class="vge-lead">{q.architects.join(' × ')}</p>
-          <ul class="vge-pills">{people.map((m: any) => <li>{m.name}</li>)}</ul>
-        </header>
+        <section class="vge-hero" aria-label={`${q.number}, ${dec?.styleLabel ?? 'the world'}`}>
+          <div class="vge-hero__meta">
+            <header class="vge-head">
+              <p class="vge-kicker">{q.number}{dec && ` · ${dec.styleLabel}`}</p>
+              <h1 class="vge-title">{q.number}</h1>
+              <p class="vge-lead">{q.architects.join(' × ')}</p>
+              <ul class="vge-pills">{people.map((m: any) => <li>{m.name}</li>)}</ul>
+            </header>
+          </div>
+
+          {dec && (
+            <div class="vge-hero__stage">
+              <img
+                class:list={['vge-hero__media', worldId === 'vg02' && 'vge-hero__media--contain']}
+                src={dec.heroPoster}
+                alt={dec.heroAlt}
+                width="1600"
+                height="1600"
+                decoding="async"
+                fetchpriority="high"
+              />
+              {hasLoop && (
+                <video
+                  class:list={['vge-hero__media', worldId === 'vg02' && 'vge-hero__media--contain']}
+                  src={dec.heroLoop}
+                  muted
+                  loop
+                  playsinline
+                  preload="metadata"
+                  data-vg-hero-loop
+                  aria-hidden="true"
+                ></video>
+              )}
+            </div>
+          )}
+        </section>
+
+        {dec && dec.plates.length > 0 && (
+          <section class="vge-stage">
+            <div class="vge-stage__head">
+              <span class="vge-stage__n">{nextStage()}</span>
+              <h2 class="vge-stage__title">{dec.styleLabel}</h2>
+            </div>
+            <div class="vge-grid" style="--cols:2">
+              {dec.plates.map((plate) => (
+                <figure>
+                  <img class="vge-december-plate" src={plate.src} alt={plate.alt} width="1200" height="1200" loading="lazy" decoding="async" />
+                  <figcaption><strong>{plate.title}</strong></figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
+        )}
 
         <section class="vge-stage">
-          <div class="vge-stage__head"><span class="vge-stage__n">01</span><h2 class="vge-stage__title">Four people — the world</h2></div>
+          <div class="vge-stage__head"><span class="vge-stage__n">{nextStage()}</span><h2 class="vge-stage__title">Four people — the world</h2></div>
           <div class="vge-grid" style="--cols:2;margin-top:12px">
             {q.sketchfab && (
               <figure>
@@ -72,34 +147,89 @@ const heroPoster = vgPoster(artwork[0] ?? evolution[0]);
                 <figcaption><strong>In 3D</strong>Drag to turn it · <a href={`https://sketchfab.com/models/${q.sketchfab}`} target="_blank" rel="noopener noreferrer">Open on Sketchfab ↗</a></figcaption>
               </figure>
             )}
-            {film && <figure><video class="vge-film" style="aspect-ratio:1/1;object-fit:cover" src={film} poster={heroPoster} controls muted playsinline preload="metadata"></video><figcaption><strong>The film</strong></figcaption></figure>}
+            {film && (
+              <figure>
+                <video class="vge-film" style="aspect-ratio:1/1;object-fit:cover" src={film} poster={filmPoster ?? heroPoster} controls muted playsinline preload="metadata"></video>
+                <figcaption><strong>The film</strong>Turntable study of {q.number}</figcaption>
+              </figure>
+            )}
           </div>
-          <div class="vge-prose">
+          <div class="vge-prose" style="margin-top:24px">
             {blocks.map(b => b.verse
               ? <div class="vge-verse">{b.lines.map(l => <p>{l}</p>)}</div>
               : b.lines.map(l => <p>{l}</p>))}
           </div>
           {(diagram.length > 0 || evolution.length > 0) && (
-            <div class="vge-grid" style="--cols:2;margin-top:16px">
+            <div class="vge-grid" style="--cols:2;margin-top:20px">
               {diagram.map((s: string) => <figure><VGMedia class="vge-work vge-work--photo" style="--ratio:auto;object-fit:contain" src={s} alt={`${q.number}, process diagram`} /><figcaption><strong>Process diagram</strong></figcaption></figure>)}
               {evolution.map((s: string) => <figure><VGMedia class="vge-work" src={s} alt={`${q.number}, evolution`} /><figcaption><strong>Evolution</strong>The world, loop by loop</figcaption></figure>)}
             </div>
           )}
+        </section>
 
+        <section class="vge-stage">
+          <div class="vge-stage__head"><span class="vge-stage__n">{nextStage()}</span><h2 class="vge-stage__title">The two pairs</h2></div>
+          <div class="vge-grid" style="--cols:2">
+            {pairsFused.map((item: any) => (
+              <a class="vge-pair-card" href={item.href}>
+                {item.src ? (
+                  <VGMedia class="vge-work" src={item.src} alt={`${item.meta.title}, fused form`} />
+                ) : item.mergerMp4 ? (
+                  <video class="vge-work" src={item.mergerMp4} poster={item.mergerPoster} autoplay muted loop playsinline preload="metadata" data-vg-loop></video>
+                ) : null}
+                <div class="vge-pair-card__head">
+                  <span class="vge-pair-card__title">{item.meta.title}</span>
+                  <span class="vge-pair-card__arrow" aria-hidden="true">Explore →</span>
+                </div>
+                <p class="vge-pair-card__people">{item.p.members.map((m: any) => m.name).join(' × ')}</p>
+              </a>
+            ))}
+          </div>
         </section>
 
         {(artwork.length > 0 || renders.length > 0) && (
           <section class="vge-stage">
-            <div class="vge-stage__head"><span class="vge-stage__n">02</span><h2 class="vge-stage__title">The final artwork</h2></div>
+            <div class="vge-stage__head"><span class="vge-stage__n">{nextStage()}</span><h2 class="vge-stage__title">2020 exhibition archive</h2></div>
             <div class="vge-grid" style="--cols:3">
               {[...artwork, ...renders].map((s: string, i: number) => (
-                <figure><VGMedia class="vge-work vge-work--photo" src={s} alt={`${q.number}, render ${i + 1}`} /></figure>
+                <figure><VGMedia class="vge-work vge-work--photo" src={s} alt={`${q.number}, archive render ${i + 1}`} /></figure>
               ))}
             </div>
           </section>
         )}
 
+        <nav class="vge-walk" aria-label="Move between worlds">
+          <a href={worldHref(prevWorld.slug)}>
+            <span>Previous world</span>
+            {prevWorld.number} · {prevWorld.architects.slice(0, 2).join(' × ')}
+          </a>
+          <a href="/virtual-gods">
+            <span>The wheel</span>
+            All four worlds
+          </a>
+          <a href={worldHref(nextWorld.slug)}>
+            <span>Next world</span>
+            {nextWorld.number} · {nextWorld.architects.slice(0, 2).join(' × ')}
+          </a>
+        </nav>
       </article>
     </div>
   </div>
 </ExhibitionLayout>
+
+<script>
+  // The December loop plays over its own poster, once it can, unless motion is reduced.
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  function initHeroLoop() {
+    document.querySelectorAll<HTMLVideoElement>('video[data-vg-hero-loop]').forEach((v) => {
+      if (v.dataset.ready) return;
+      v.dataset.ready = 'true';
+      v.addEventListener('playing', () => v.classList.add('is-playing'));
+      const sync = () => { if (still.matches) { v.pause(); v.classList.remove('is-playing'); } else v.play().catch(() => {}); };
+      still.addEventListener?.('change', sync);
+      sync();
+    });
+  }
+  initHeroLoop();
+  document.addEventListener('astro:after-swap', initHeroLoop);
+</script>

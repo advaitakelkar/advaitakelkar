@@ -10,7 +10,7 @@ import VGMedia from '../../../components/VGMedia.astro';
 import ExhibitionLayout from '../../../layouts/ExhibitionLayout.astro';
 import VGExhibitionStyles from '../../../components/VGExhibitionStyles.astro';
 import { publicFileExists } from '../../../lib/content';
-import { WORLD_URL, PAIR, worldHref, stageOf, isPersons, isPairsFusion, sortSteps, vgPoster } from '../../../lib/vg';
+import { WORLD_URL, PAIR, worldHref, pairHref, stageOf, isPersons, isPairsFusion, sortSteps, vgPoster } from '../../../lib/vg';
 
 export async function getStaticPaths() {
   const ex = await getEntry('exhibitions', 'virtual-gods');
@@ -23,6 +23,7 @@ export async function getStaticPaths() {
 
 const { q, p } = Astro.props as any;
 const meta = PAIR[p.slug];
+const siblingPair = q.pairs.find((other: any) => other.slug !== p.slug);
 const gallery: string[] = p.gallery ?? [];
 const worldGallery: string[] = q.gallery ?? [];
 const vg = (rel: string) => `/images/virtual-gods/vg/${rel}`;
@@ -58,6 +59,8 @@ const onFusion = cut >= 0 ? body.slice(cut + 1) : [];
   description={`${p.members.map((m: any) => m.name).join(' and ')} fuse ${meta.title} — a pair of Virtual Gods, ARCHV 2020.`}
   trail={[{ label: q.number, href: worldHref(q.slug) }, { label: meta.title }]}
   accent={q.color}
+  world={WORLD_URL[q.slug]}
+  compass={`${q.slug}/${p.slug}`}
 >
   <VGExhibitionStyles />
   <div class="vge">
@@ -151,6 +154,23 @@ const onFusion = cut >= 0 ? body.slice(cut + 1) : [];
             <video class="vge-film" src={film} poster={modelPoster} controls muted playsinline preload="metadata"></video>
           </section>
         )}
+
+        <nav class="vge-walk" aria-label="Continue through this world">
+          <a href={worldHref(q.slug)}>
+            <span>Back to world</span>
+            {q.number} · {q.architects.join(' × ')}
+          </a>
+          {siblingPair && (
+            <a href={pairHref(q.slug, siblingPair.slug)}>
+              <span>Other pair in {q.number}</span>
+              {PAIR[siblingPair.slug].title}
+            </a>
+          )}
+          <a href="/virtual-gods">
+            <span>The wheel</span>
+            All four worlds
+          </a>
+        </nav>
 
       </article>
     </div>

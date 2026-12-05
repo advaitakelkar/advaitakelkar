@@ -1,21 +1,126 @@
 ---
-const target = '/projects/virtual-gods';
+// The exhibition's lobby: a room of its own, entered from the project page.
+// The wheel is the whole navigation — worlds at the centre, pairs on the
+// middle ring, modules on the rim — with the Artists list beside it.
+import { getEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import VGWheel from '../../components/VGWheel.astro';
+import { VG_LOBBY_BACKDROP } from '../../lib/vg';
+
+const ex = await getEntry('exhibitions', 'virtual-gods');
+const data = ex!.data;
 ---
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <title>Virtual Gods — Redirecting</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta http-equiv="refresh" content={`0;url=${target}`} />
-    <link rel="canonical" href={target} />
-    <meta name="robots" content="noindex" />
-    <script is:inline>window.location.replace('/projects/virtual-gods');</script>
-  </head>
-  <body>
-    <main style="padding:24px;font-family:system-ui,sans-serif">
-      <h1>Virtual Gods</h1>
-      <p><a href={target}>Continue to the Virtual Gods exhibition</a></p>
-    </main>
-  </body>
-</html>
+
+<Base
+  title="Virtual Gods — the exhibition"
+  description="Virtual Gods: India's first online group art exhibition. Fourteen participants, four surreal worlds. ARCHV, 2020."
+>
+  <main class="vgl">
+    <img class="vgl__backdrop" src={VG_LOBBY_BACKDROP} alt="" aria-hidden="true" width="1200" height="1200" decoding="async" />
+
+    <header class="vgl__head">
+      <a class="vgl__back" href="/projects/virtual-gods">← Portfolio</a>
+      <div class="vgl__title-block">
+        <h1 class="vgl__title">{data.title}</h1>
+        <p class="vgl__sub">{data.tagline} ARCHV, {data.year}.</p>
+      </div>
+      <div class="vgl__intro">
+        {(data.intro ?? []).map((p: string) => <p>{p}</p>)}
+      </div>
+    </header>
+
+    <div class="vgl__wheel">
+      <VGWheel quadrants={data.quadrants} mode="lobby" />
+    </div>
+  </main>
+</Base>
+
+<style>
+  :global(html:has(.vgl)), :global(body:has(.vgl)) { background: #0e0e10; }
+  .vgl {
+    --_tokens---color--bg: #0e0e10;
+    --_tokens---color--fg: #f2f2f2;
+    --_tokens---color--muted: rgb(242 242 242 / 0.68);
+    --_tokens---color--line-soft: rgb(242 242 242 / 0.16);
+    position: relative;
+    isolation: isolate;
+    min-height: 100svh;
+    overflow: hidden;
+    background: radial-gradient(120% 90% at 50% 40%, #1b1b20 0%, #0e0e10 60%, #070708 100%);
+    color: var(--_tokens---color--fg);
+    padding: clamp(20px, 3vh, 36px) clamp(16px, 3vw, 48px) clamp(32px, 5vh, 56px);
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .vgl__backdrop {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(150vmax, 2000px);
+    height: auto;
+    max-width: none;
+    transform: translate(-50%, -50%);
+    opacity: 0.12;
+    pointer-events: none;
+    user-select: none;
+    z-index: -1;
+  }
+
+  .vgl__head { display: grid; gap: 16px; align-content: start; max-width: var(--_tokens---measure--reading); }
+  .vgl__back {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-family: var(--_tokens---font--mono);
+    font-size: var(--_tokens---type--code);
+    color: var(--_tokens---color--muted);
+    text-decoration: none;
+    transition: color var(--_tokens---motion--base) ease;
+  }
+  @media (hover: hover) { .vgl__back:hover { color: var(--_tokens---color--fg); } }
+  .vgl__back:focus-visible { outline: 2px solid var(--_tokens---color--fg); outline-offset: 4px; }
+
+  .vgl__title {
+    margin: 0;
+    font-family: var(--_tokens---font--display);
+    font-size: var(--_tokens---type--big);
+    font-weight: var(--_tokens---weight--big);
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+  }
+  .vgl__sub { margin: 8px 0 0; font-size: var(--_tokens---type--micro); color: var(--_tokens---color--muted); }
+  .vgl__intro p {
+    margin: 0 0 0.7em;
+    font-family: var(--_tokens---font--editorial);
+    font-size: var(--_tokens---type--reading);
+    line-height: var(--_tokens---leading--reading);
+    color: var(--_tokens---color--muted);
+  }
+
+  /* The wheel component carries its own lists, so it joins this grid directly. */
+  .vgl__wheel, .vgl__wheel :global(.vgw--lobby) { display: contents; }
+  .vgl__wheel :global(.vgw__stage) { width: min(100%, 640px); justify-self: center; }
+
+  @media (min-width: 1024px) {
+    .vgl { grid-template-columns: minmax(0, 1.4fr) minmax(240px, 1fr); align-items: start; }
+    .vgl__head { grid-column: 1 / -1; }
+    .vgl__wheel :global(.vgw__stage) { width: 100%; }
+  }
+  /* Wide: copy, the wheel as large as the viewport allows, the lists. */
+  @media (min-width: 1366px) {
+    .vgl {
+      grid-template-columns: minmax(240px, 1fr) min(calc(100svh - 80px), 50vw) minmax(240px, 1fr);
+      align-items: center;
+      gap: 40px;
+    }
+    .vgl__head { grid-column: auto; align-self: start; }
+    .vgl__wheel :global(.vgw__lists) { max-height: calc(100svh - 80px); overflow-y: auto; }
+  }
+  @media (max-width: 1023.98px) {
+    .vgl__intro p:nth-child(n + 2) { display: none; }
+  }
+</style>

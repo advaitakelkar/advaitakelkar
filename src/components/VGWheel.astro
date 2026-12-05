@@ -1,30 +1,34 @@
 ---
-// The Virtual Gods wheel — a live redraw of VG_Process.jpg, and the exhibition's
-// permanent navigation. It never leaves the screen.
+// The Virtual Gods wheel — a live redraw of VG_Process.jpg on the grey-grid
+// circular ground, and the exhibition's one navigation.
 //
 // Geometry is derived, never hardcoded: each quadrant owns a 66° sector, and
 // within it the four modules sit on the outer ring, their two mergers on the
 // middle ring, and the quadrant's world at the centre. That radial order IS the
-// exhibition's argument (individual → fusion → world), so the layout carries the
-// meaning rather than decorating it.
+// exhibition's argument (individual → fusion → world).
 //
-// Every node is a plain hash anchor (`#marx-zaha/advaita-yash`). That buys
-// keyboard focus, middle-click, and deep links with no custom interaction code:
-// the page script just listens for hashchange.
+// The SVG draws only the lines (arcs, links, artist arcs). The nodes are HTML
+// links laid over it at the same coordinates, so each can hold a real <video>:
+// the Phase A loops, poster first, `preload="none"`, played only while the
+// wheel is on screen and the node's quadrant is the active one.
+//
+// mode="lobby"   the entrance: world list and the Artists list beside it.
+// mode="compass" docked inside a world or pair; marks where you are.
 
 import { publicFileExists } from '../lib/content';
+import { worldHref, pairHref, artistsOf, artistKey, WORLD_DECEMBER, WORLD_URL } from '../lib/vg';
 
 export interface Props {
   quadrants: any[];
+  mode?: 'lobby' | 'compass';
+  /** Quadrant slug, or `quadrant/pair`, of the page you're on. */
+  current?: string;
 }
-const { quadrants } = Astro.props;
+const { quadrants, mode = 'lobby', current } = Astro.props;
+const [curQ, curP] = (current ?? '').split('/');
 
-/* Every other part of this exhibition gates its assets, so a missing file
-   drops its section rather than 404-ing. The wheel's three <image> layers did
-   not: they are painted inside a node that has to render either way, so an
-   absent thumbnail left a request for a file that is not there. The node's
-   ring and halo are the wheel; the thumbnail is the fill. */
-const thumb = (rel: string) => publicFileExists(rel) ? rel : null;
+const asset = (rel: string) => `/images/virtual-gods/vg/${rel}`;
+const has = (rel: string) => publicFileExists(asset(rel));
 
 const CX = 500, CY = 500;
 const R_MODULE = 400, R_MERGER = 268, R_WORLD = 132;
@@ -39,314 +43,473 @@ const pt = (deg: number, r: number) => {
   const t = (deg * Math.PI) / 180;
   return { x: CX + r * Math.cos(t), y: CY + r * Math.sin(t) };
 };
+const f = (n: number) => n.toFixed(1);
 
 // Curve pulled slightly toward the centre — straight spokes look mechanical.
-const link = (a: {x:number;y:number}, b: {x:number;y:number}) => {
+const link = (a: { x: number; y: number }, b: { x: number; y: number }, pull = 0.86) => {
   const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-  const qx = CX + (mx - CX) * 0.86, qy = CY + (my - CY) * 0.86;
-  return `M${a.x.toFixed(1)},${a.y.toFixed(1)} Q${qx.toFixed(1)},${qy.toFixed(1)} ${b.x.toFixed(1)},${b.y.toFixed(1)}`;
+  const qx = CX + (mx - CX) * pull, qy = CY + (my - CY) * pull;
+  return `M${f(a.x)},${f(a.y)} Q${f(qx)},${f(qy)} ${f(b.x)},${f(b.y)}`;
 };
 
 const arc = (from: number, to: number, r: number) => {
   const a = pt(from, r), b = pt(to, r);
-  return `M${a.x.toFixed(1)},${a.y.toFixed(1)} A${r},${r} 0 0 1 ${b.x.toFixed(1)},${b.y.toFixed(1)}`;
+  return `M${f(a.x)},${f(a.y)} A${r},${r} 0 0 1 ${f(b.x)},${f(b.y)}`;
 };
 
-const personSlug = (name: string) => name.toLowerCase().split(/\s+/)[0].replace(/[^a-z]/g, '');
 const initials = (name: string) => name.split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+
+/** A node's box in % of the wheel, so the HTML layer lands on the SVG. */
+const box = (p: { x: number; y: number }, r: number) =>
+  `left:${f((p.x - r) / 10)}%;top:${f((p.y - r) / 10)}%;width:${f(r / 5)}%;`;
 
 const built = quadrants.map((q) => {
   const [s, e] = SECTORS[q.position];
   const span = e - s;
   const members = q.pairs.flatMap((p: any) => p.members);
-
   const modules = members.map((m: any, i: number) => {
     const deg = s + (span * (i + 0.5)) / members.length;
     const pair = q.pairs[Math.floor(i / 2)];
-    return { ...m, deg, ...pt(deg, R_MODULE), pair, slug: personSlug(m.name) };
+    return { ...m, ...pt(deg, R_MODULE), pair, key: artistKey(m.name) };
   });
-
-  const mergers = q.pairs.map((p: any, j: number) => {
-    const deg = s + (span * (j + 0.5)) / q.pairs.length;
-    return { ...p, deg, ...pt(deg, R_MERGER) };
-  });
-
-  const world = { ...pt(s + span / 2, R_WORLD), film: q.film };
+  const mergers = q.pairs.map((p: any, j: number) => ({ ...p, ...pt(s + (span * (j + 0.5)) / q.pairs.length, R_MERGER) }));
+  const world = pt(s + span / 2, R_WORLD);
   return { ...q, modules, mergers, world, arcPath: arc(s - 4, e + 4, R_MODULE + 56) };
 });
+
+const artists = artistsOf(quadrants);
+// One arc per artist who sits in more than one world, module to module.
+const artistArcs = artists.filter(a => a.seats.length > 1).flatMap(a => {
+  const nodes = built.flatMap(q => q.modules.filter((m: any) => m.key === a.key));
+  const out = [];
+  for (let i = 1; i < nodes.length; i++) {
+    const A = nodes[i - 1], B = nodes[i];
+    const qa = built.find(q => q.modules.includes(A))!, qb = built.find(q => q.modules.includes(B))!;
+    out.push({ key: a.key, d: link(A, B, 0.18), a: A, b: B, ca: qa.color, cb: qb.color, id: `vgw-arc-${a.key}-${i}` });
+  }
+  return out;
+});
+
+type Media = { poster?: string; mp4?: string };
+const moduleMedia = (m: any): Media => m.module && has(`modules/${m.module}.jpg`)
+  ? { poster: asset(`modules/${m.module}.jpg`), mp4: has(`modules/${m.module}.mp4`) ? asset(`modules/${m.module}.mp4`) : undefined }
+  : {};
+const mergerMedia = (p: any): Media => has(`mergers/${p.slug}.jpg`)
+  ? { poster: asset(`mergers/${p.slug}.jpg`), mp4: has(`mergers/${p.slug}.mp4`) ? asset(`mergers/${p.slug}.mp4`) : undefined }
+  : {};
+// Worlds stay stills: their films are 3–6 MB each, too heavy to loop in a 120px circle.
+const worldMedia = (q: any): Media => q.film && has(`films/${q.film}.jpg`) ? { poster: asset(`films/${q.film}.jpg`) } : {};
 ---
 
-<div class="vgw">
+<div class:list={['vgw', `vgw--${mode}`]} data-vgw data-mode={mode}>
   <div class="vgw__stage">
-    <svg
-      class="vgw__svg"
-      viewBox="0 0 1000 1000"
-      role="group"
-      aria-label="Virtual Gods process wheel: four groups, each fusing four modules into two mergers into one world"
-    >
+    <div class="vgw__ground" aria-hidden="true"></div>
+    <svg class="vgw__svg" viewBox="0 0 1000 1000" aria-hidden="true">
       <defs>
-        {built.map(q => (
-          <>
-            {q.modules.map((m: any) => (
-              <clipPath id={`clip-${q.slug}-${m.slug}`}><circle cx={m.x} cy={m.y} r={RAD_MODULE} /></clipPath>
-            ))}
-            {q.mergers.map((p: any) => (
-              <clipPath id={`clip-${q.slug}-${p.slug}`}><circle cx={p.x} cy={p.y} r={RAD_MERGER} /></clipPath>
-            ))}
-            <clipPath id={`clip-${q.slug}-world`}><circle cx={q.world.x} cy={q.world.y} r={RAD_WORLD} /></clipPath>
-          </>
+        {artistArcs.map(x => (
+          <linearGradient id={x.id} gradientUnits="userSpaceOnUse" x1={f(x.a.x)} y1={f(x.a.y)} x2={f(x.b.x)} y2={f(x.b.y)}>
+            <stop offset="0" stop-color={x.ca} />
+            <stop offset="1" stop-color={x.cb} />
+          </linearGradient>
         ))}
       </defs>
-
+      <line class="vgw__axis" x1="500" y1="40" x2="500" y2="960" />
+      <line class="vgw__axis" x1="40" y1="500" x2="960" y2="500" />
+      <circle class="vgw__guide" cx="500" cy="500" r={R_MERGER} />
+      <circle class="vgw__guide" cx="500" cy="500" r={R_WORLD + 64} />
       {built.map(q => (
         <g class="vgw__q" data-q={q.slug} style={`--q: ${q.color}`}>
           <path class="vgw__arc" d={q.arcPath} />
-
-          {q.modules.map((m: any, i: number) => (
-            <path class="vgw__link" d={link(m, q.mergers[Math.floor(i / 2)])} />
-          ))}
-          {q.mergers.map((p: any) => (
-            <path class="vgw__link" d={link(p, q.world)} />
-          ))}
-
-          <a
-            class="vgw__node vgw__node--world"
-            href={`#${q.slug}`}
-            data-scene={q.slug}
-            data-q={q.slug}
-            aria-label={`${q.label} — the world`}
-          >
-            <circle class="vgw__halo" cx={q.world.x} cy={q.world.y} r={RAD_WORLD} />
-            {q.film && thumb(`/images/virtual-gods/vg/films/${q.film}.jpg`) && (
-              <image
-                href={`/images/virtual-gods/vg/films/${q.film}.jpg`}
-                x={q.world.x - RAD_WORLD} y={q.world.y - RAD_WORLD}
-                width={RAD_WORLD * 2} height={RAD_WORLD * 2}
-                preserveAspectRatio="xMidYMid slice"
-                clip-path={`url(#clip-${q.slug}-world)`}
-                loading="lazy" decoding="async"
-              />
-            )}
-            <circle class="vgw__ring" cx={q.world.x} cy={q.world.y} r={RAD_WORLD} />
-          </a>
-
-          {q.mergers.map((p: any) => (
-            <a
-              class="vgw__node vgw__node--merger"
-              href={`#${q.slug}/${p.slug}`}
-              data-scene={`${q.slug}/${p.slug}`}
-              data-q={q.slug}
-              aria-label={`${p.label} — fusion`}
-            >
-              <circle class="vgw__halo" cx={p.x} cy={p.y} r={RAD_MERGER} />
-              {thumb(`/images/virtual-gods/vg/mergers/${p.slug}.jpg`) && (
-              <image
-                href={`/images/virtual-gods/vg/mergers/${p.slug}.jpg`}
-                x={p.x - RAD_MERGER} y={p.y - RAD_MERGER}
-                width={RAD_MERGER * 2} height={RAD_MERGER * 2}
-                preserveAspectRatio="xMidYMid slice"
-                clip-path={`url(#clip-${q.slug}-${p.slug})`}
-                loading="lazy" decoding="async"
-              />
-              )}
-              <circle class="vgw__ring" cx={p.x} cy={p.y} r={RAD_MERGER} />
-            </a>
-          ))}
-
-          {q.modules.map((m: any) => (
-            <a
-              class:list={["vgw__node", "vgw__node--module", !m.module && "is-lost"]}
-              href={`#${q.slug}/${m.pair.slug}`}
-              data-scene={`${q.slug}/${m.pair.slug}`}
-              data-focus={m.module ? `modules/${m.module}` : undefined}
-              data-q={q.slug}
-              data-person={`${q.slug}:${m.slug}`}
-              aria-label={`${m.name} — ${m.architect}`}
-            >
-              <circle class="vgw__halo" cx={m.x} cy={m.y} r={RAD_MODULE} />
-              {m.module && thumb(`/images/virtual-gods/vg/modules/${m.module}.jpg`) ? (
-                <image
-                  href={`/images/virtual-gods/vg/modules/${m.module}.jpg`}
-                  x={m.x - RAD_MODULE} y={m.y - RAD_MODULE}
-                  width={RAD_MODULE * 2} height={RAD_MODULE * 2}
-                  preserveAspectRatio="xMidYMid slice"
-                  clip-path={`url(#clip-${q.slug}-${m.slug})`}
-                  loading="lazy" decoding="async"
-                />
-              ) : (
-                <text class="vgw__initials" x={m.x} y={m.y} text-anchor="middle" dominant-baseline="central">{initials(m.name)}</text>
-              )}
-              <circle class="vgw__ring" cx={m.x} cy={m.y} r={RAD_MODULE} />
-            </a>
-          ))}
+          {q.modules.map((m: any, i: number) => <path class="vgw__link" d={link(m, q.mergers[Math.floor(i / 2)])} />)}
+          {q.mergers.map((p: any) => <path class="vgw__link" d={link(p, q.world)} />)}
         </g>
       ))}
+      {artistArcs.map(x => (
+        <path class="vgw__artist-arc" data-artist-arc={x.key} d={x.d} stroke={`url(#${x.id})`} pathLength="1" />
+      ))}
     </svg>
+
+    <nav class="vgw__nodes" aria-label="Virtual Gods: four worlds, eight pairs, sixteen modules">
+      {built.map(q => {
+        const wm = worldMedia(q);
+        const isCurWorld = curQ === q.slug && !curP;
+        return (
+          <>
+            <a
+              class:list={['vgw__node', 'vgw__node--world', isCurWorld && 'is-current']}
+              href={worldHref(q.slug)}
+              data-q={q.slug}
+              aria-current={isCurWorld ? 'page' : undefined}
+              style={`${box(q.world, RAD_WORLD)}--q:${q.color}`}
+            >
+              {wm.poster && <img src={wm.poster} alt="" loading="lazy" decoding="async" />}
+              <span class="vgw__tag" aria-hidden="true">{q.number} · {WORLD_DECEMBER[WORLD_URL[q.slug]]?.styleLabel}</span>
+              <span class="sr-only">{q.number}, the world: {q.architects.join(', ')}</span>
+            </a>
+            {q.mergers.map((p: any) => {
+              const mm = mergerMedia(p);
+              const isCur = curQ === q.slug && curP === p.slug;
+              return (
+                <a
+                  class:list={['vgw__node', 'vgw__node--merger', isCur && 'is-current']}
+                  href={pairHref(q.slug, p.slug)}
+                  data-q={q.slug}
+                  data-artists={p.members.map((m: any) => artistKey(m.name)).join(' ')}
+                  aria-current={isCur ? 'page' : undefined}
+                  style={`${box(p, RAD_MERGER)}--q:${q.color}`}
+                >
+                  {mm.mp4
+                    ? <video muted loop playsinline preload="none" poster={mm.poster} src={mm.mp4} aria-hidden="true"></video>
+                    : mm.poster && <img src={mm.poster} alt="" loading="lazy" decoding="async" />}
+                  <span class="vgw__tag" aria-hidden="true">{p.label}</span>
+                  <span class="sr-only">{p.label}, fusion</span>
+                </a>
+              );
+            })}
+            {q.modules.map((m: any) => {
+              const mm = moduleMedia(m);
+              return (
+                <a
+                  class:list={['vgw__node', 'vgw__node--module', !m.module && 'is-lost']}
+                  href={pairHref(q.slug, m.pair.slug)}
+                  data-q={q.slug}
+                  data-artists={m.key}
+                  style={`${box(m, RAD_MODULE)}--q:${q.color}`}
+                >
+                  {mm.mp4
+                    ? <video muted loop playsinline preload="none" poster={mm.poster} src={mm.mp4} aria-hidden="true"></video>
+                    : mm.poster
+                      ? <img src={mm.poster} alt="" loading="lazy" decoding="async" />
+                      : <span class="vgw__initials" aria-hidden="true">{initials(m.name)}</span>}
+                  <span class="vgw__tag" aria-hidden="true">{m.name} · {m.architect}</span>
+                  <span class="sr-only">{m.name}, module after {m.architect}</span>
+                </a>
+              );
+            })}
+          </>
+        );
+      })}
+    </nav>
   </div>
 
-  {/* The poster's four legends, stacked beneath the wheel. */}
-  <div class="vgw__legends">
-    {built.map(q => (
-      <div class="vgw__legend" data-legend={q.slug} style={`--q: ${q.color}`}>
-        <a class="vgw__legend-title" href={`#${q.slug}`} data-scene={q.slug} data-q={q.slug}>{q.label}</a>
-        <ul class="vgw__legend-people">
-          {q.modules.map((m: any) => (
+  {mode === 'lobby' && (
+    <div class="vgw__lists">
+      <section class="vgw__list" aria-labelledby="vgw-worlds">
+        <h2 class="vgw__list-title" id="vgw-worlds">Worlds</h2>
+        <ul class="vgw__worlds">
+          {[...built].sort((a, b) => a.number.localeCompare(b.number)).map(q => (
             <li>
-              <a
-                class="vgw__legend-person"
-                href={`#${q.slug}/${m.pair.slug}`}
-                data-scene={`${q.slug}/${m.pair.slug}`}
-                data-focus={m.module ? `modules/${m.module}` : undefined}
-                data-q={q.slug}
-                data-person-link={`${q.slug}:${m.slug}`}
-              >
-                <span class="vgw__legend-name">{m.name}</span>
-                <span class="vgw__legend-arch">{m.architect}</span>
+              <a class="vgw__world" href={worldHref(q.slug)} data-q={q.slug} style={`--q:${q.color}`}>
+                <span class="vgw__dot" aria-hidden="true"></span>
+                <span class="vgw__world-n">{q.number}</span>
+                <span class="vgw__world-look">{WORLD_DECEMBER[WORLD_URL[q.slug]]?.styleLabel}</span>
               </a>
             </li>
           ))}
         </ul>
-      </div>
-    ))}
-  </div>
+      </section>
+
+      <section class="vgw__list" aria-labelledby="vgw-artists">
+        <h2 class="vgw__list-title" id="vgw-artists">Artists ({artists.length})</h2>
+        <ul class="vgw__artists">
+          {artists.map(a => (
+            <li class="vgw__artist">
+              <button type="button" class="vgw__artist-btn" data-artist={a.key} aria-pressed="false" aria-controls={`vgw-seats-${a.key}`}>
+                <span class="vgw__artist-name">{a.name}</span>
+                <span class="vgw__artist-dots" aria-hidden="true">
+                  {a.seats.map(s => <span class="vgw__dot" style={`--q:${s.color}`}></span>)}
+                </span>
+              </button>
+              <ul class="vgw__seats" id={`vgw-seats-${a.key}`} hidden>
+                {a.seats.map(s => (
+                  <li><a href={pairHref(s.q, s.pair)} style={`--q:${s.color}`}><span class="vgw__dot" aria-hidden="true"></span>{s.number} · after {s.architect}</a></li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  )}
 </div>
 
+<script>
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const roomy = window.matchMedia('(hover: hover) and (min-width: 1024px)');
+  const saveData = () => Boolean((navigator as any).connection?.saveData);
+
+  function initWheel(root: HTMLElement) {
+    if (root.dataset.ready) return;
+    root.dataset.ready = 'true';
+    const lobby = root.dataset.mode === 'lobby';
+    const nodes = [...root.querySelectorAll<HTMLAnchorElement>('.vgw__node')];
+    const groups = [...root.querySelectorAll<SVGGElement>('.vgw__q')];
+    const arcs = [...root.querySelectorAll<SVGPathElement>('[data-artist-arc]')];
+    const artistBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-artist]')];
+    const order = [...new Set(groups.map(g => g.dataset.q!))];
+    const current = root.querySelector<HTMLElement>('.vgw__node.is-current')?.dataset.q ?? null;
+
+    let inView = false;
+    let hoverQ: string | null = null;
+    let artist: string | null = null;
+    let spot = 0;
+    let timer = 0;
+
+    const activeQs = (): string[] => {
+      if (artist) return [...new Set(nodes.filter(n => n.dataset.artists?.split(' ').includes(artist!)).map(n => n.dataset.q!))];
+      if (hoverQ) return [hoverQ];
+      if (current) return [current];
+      // The lobby breathes quadrant by quadrant on a big screen; on a phone it stays still.
+      if (lobby && roomy.matches && !saveData()) return [order[spot % order.length]];
+      return [];
+    };
+
+    const render = () => {
+      const qs = activeQs();
+      const focus = Boolean(hoverQ || artist);
+      root.classList.toggle('has-focus', focus);
+      groups.forEach(g => g.classList.toggle('is-active', qs.includes(g.dataset.q!)));
+      nodes.forEach(n => {
+        const lit = artist ? Boolean(n.dataset.artists?.split(' ').includes(artist)) : qs.includes(n.dataset.q!);
+        n.classList.toggle('is-active', focus ? lit : false);
+        const v = n.querySelector('video');
+        if (!v) return;
+        // At rest the compass plays only the node you are on; the lobby plays the spotlit quadrant.
+        const wanted = artist ? lit : (!lobby && !hoverQ) ? n.classList.contains('is-current') : qs.includes(n.dataset.q!);
+        const play = inView && !still.matches && wanted;
+        n.classList.toggle('is-live', play);
+        if (play) v.play().catch(() => {}); else if (!v.paused) v.pause();
+      });
+      arcs.forEach(a => a.classList.toggle('is-on', a.dataset.artistArc === artist));
+      root.querySelectorAll<HTMLElement>('.vgw__world').forEach(w => w.classList.toggle('is-active', focus && qs.includes(w.dataset.q!)));
+    };
+
+    const tick = () => {
+      clearInterval(timer);
+      if (lobby && inView && roomy.matches && !still.matches) timer = window.setInterval(() => { spot++; if (!hoverQ && !artist) render(); }, 7000);
+    };
+
+    new IntersectionObserver(es => { inView = es.some(e => e.isIntersecting); tick(); render(); }, { threshold: 0.1 })
+      .observe(root.querySelector('.vgw__stage')!);
+    [still, roomy].forEach(m => m.addEventListener?.('change', () => { tick(); render(); }));
+
+    const hoverables = [...nodes, ...root.querySelectorAll<HTMLElement>('.vgw__world')];
+    hoverables.forEach(el => {
+      const on = () => { hoverQ = el.dataset.q ?? null; render(); };
+      const off = () => { hoverQ = null; render(); };
+      el.addEventListener('pointerenter', on);
+      el.addEventListener('focus', on);
+      el.addEventListener('pointerleave', off);
+      el.addEventListener('blur', off);
+    });
+
+    const setArtist = (key: string | null) => {
+      artist = key;
+      artistBtns.forEach(b => {
+        const on = b.dataset.artist === key;
+        b.setAttribute('aria-pressed', String(on));
+        const seats = document.getElementById(b.getAttribute('aria-controls')!);
+        if (seats) seats.hidden = !on;
+      });
+      render();
+    };
+    artistBtns.forEach(b => b.addEventListener('click', () => setArtist(artist === b.dataset.artist ? null : b.dataset.artist!)));
+    root.addEventListener('keydown', e => { if (e.key === 'Escape' && artist) { e.stopPropagation(); setArtist(null); } });
+
+    render();
+  }
+
+  const boot = () => document.querySelectorAll<HTMLElement>('[data-vgw]').forEach(initWheel);
+  boot();
+  document.addEventListener('astro:page-load', boot);
+</script>
+
 <style>
-  .vgw { display: flex; flex-direction: column; gap: 20px; min-width: 0; max-width: 100%; }
+  .vgw { --vgw-ground: #f2f2f2; --vgw-ink: #161616; min-width: 0; max-width: 100%; }
 
-  .vgw__stage { position: relative; width: 100%; max-width: 100%; overflow: hidden; }
+  .vgw .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-  .vgw__svg { display: block; width: 100%; max-width: 100%; height: auto; overflow: hidden; }
+  .vgw__stage { position: relative; width: 100%; aspect-ratio: 1; isolation: isolate; }
 
-  .vgw__arc {
+  /* The pale grey-grid circular ground. */
+  .vgw__ground {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background-color: var(--vgw-ground);
+    background-image:
+      linear-gradient(to right, rgb(17 17 17 / 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(17 17 17 / 0.06) 1px, transparent 1px);
+    background-size: 4.5% 4.5%;
+    background-position: center;
+    box-shadow: 0 24px 60px rgb(0 0 0 / 0.18);
+    z-index: -1;
+  }
+
+  .vgw__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .vgw__axis { stroke: rgb(17 17 17 / 0.08); stroke-width: 1; stroke-dasharray: 4 6; }
+  .vgw__guide { fill: none; stroke: rgb(17 17 17 / 0.08); stroke-width: 1; stroke-dasharray: 4 6; }
+
+  .vgw__arc { fill: none; stroke: var(--q); stroke-width: 2.5; stroke-dasharray: 6 9; stroke-linecap: round; opacity: 0.6; transition: opacity var(--_tokens---motion--base) ease, stroke-width var(--_tokens---motion--base) ease; }
+  .vgw__link { fill: none; stroke: var(--q); stroke-width: 2; opacity: 0.35; transition: opacity var(--_tokens---motion--base) ease; }
+  .vgw__q { transition: opacity var(--_tokens---motion--slow) ease; }
+  .vgw__q.is-active .vgw__arc { opacity: 1; stroke-width: 3.5; }
+  .vgw__q.is-active .vgw__link { opacity: 0.7; }
+  .vgw.has-focus .vgw__q:not(.is-active) { opacity: 0.25; }
+
+  /* An artist's two worlds, drawn across the wheel. */
+  .vgw__artist-arc {
     fill: none;
-    stroke: var(--q);
-    stroke-width: 2;
-    stroke-dasharray: 6 9;
+    stroke-width: 5;
     stroke-linecap: round;
-    opacity: 0.55;
-    transition: opacity var(--_tokens---motion--base) ease;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    opacity: 0;
+    transition: stroke-dashoffset 900ms var(--_tokens---ease-out), opacity var(--_tokens---motion--base) ease;
   }
+  .vgw__artist-arc.is-on { stroke-dashoffset: 0; opacity: 1; }
 
-  .vgw__link {
-    fill: none;
-    stroke: var(--q);
-    stroke-width: 2;
-    opacity: 0.35;
-    transition: opacity var(--_tokens---motion--base) ease, stroke-width var(--_tokens---motion--base) ease;
+  /* ── nodes ── */
+  .vgw__nodes { position: absolute; inset: 0; }
+  .vgw__node {
+    position: absolute;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--vgw-ground);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--q) 75%, transparent);
+    text-decoration: none;
+    transition: transform var(--_tokens---motion--base) var(--_tokens---ease-out), box-shadow var(--_tokens---motion--base) ease, opacity var(--_tokens---motion--slow) ease;
   }
-
-  .vgw__node { cursor: pointer; }
-  .vgw__halo { fill: var(--_tokens---color--bg); stroke: none; }
-
-  .vgw__ring {
-    fill: none;
-    stroke: var(--q);
-    stroke-width: 2;
-    opacity: 0.75;
-    transition: stroke-width var(--_tokens---motion--base) ease, opacity var(--_tokens---motion--base) ease;
-  }
-
-  /* Same grayscale→colour reveal the project cards use for their thumbnails. */
-  .vgw__node image {
+  .vgw__node img, .vgw__node video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
     filter: grayscale(1);
-    opacity: 0.72;
+    opacity: 0.8;
     transition: filter var(--_tokens---motion--base) ease, opacity var(--_tokens---motion--base) ease;
   }
-  .vgw__node--world image { opacity: 0.8; }
+  .vgw__node.is-lost { box-shadow: none; outline: 2px dashed color-mix(in srgb, var(--q) 60%, transparent); outline-offset: -2px; }
+  .vgw__initials { font-family: var(--_tokens---font--sans); font-size: var(--_tokens---type--ultrathin); color: rgb(17 17 17 / 0.6); letter-spacing: 0.04em; }
 
-  .vgw__initials {
-    fill: var(--_tokens---color--muted);
-    font-family: var(--_tokens---font--body);
-    font-size: 22px;
-    font-weight: var(--_tokens---weight--base);
-    letter-spacing: 0.04em;
-  }
-
-  /* Participants whose module was never archived read as an outline only. */
-  .vgw__node.is-lost .vgw__ring { stroke-dasharray: 3 5; opacity: 0.5; }
-
-  .vgw__node:focus-visible image, .vgw__node.is-lit image, .vgw__node.is-current image { filter: grayscale(0); opacity: 1; }
+  .vgw__node.is-active, .vgw__node.is-current { box-shadow: 0 0 0 4px var(--q), 0 8px 24px color-mix(in srgb, var(--q) 35%, transparent); z-index: 2; }
+  .vgw__node.is-active img, .vgw__node.is-active video,
+  .vgw__node.is-current img, .vgw__node.is-current video,
+  .vgw__node:focus-visible img, .vgw__node:focus-visible video,
+  .vgw__node.is-live video { filter: none; opacity: 1; }
+  .vgw.has-focus .vgw__node:not(.is-active):not(.is-current) { opacity: 0.35; }
+  .vgw__node:focus-visible { outline: 3px solid var(--vgw-ink); outline-offset: 3px; }
   @media (hover: hover) {
-    .vgw__node:hover image { filter: grayscale(0); opacity: 1; }
+    .vgw__node:hover { transform: scale(1.12); z-index: 3; }
+    .vgw__node:hover img, .vgw__node:hover video { filter: none; opacity: 1; }
   }
 
-  .vgw__node:focus-visible .vgw__ring, .vgw__node.is-lit .vgw__ring { stroke-width: 4; opacity: 1; }
-  @media (hover: hover) {
-    .vgw__node:hover .vgw__ring { stroke-width: 4; opacity: 1; }
-  }
-
-  /* The scene you're looking at stays marked while you look at it. */
-  .vgw__node.is-current .vgw__ring { stroke-width: 5; opacity: 1; }
-
-  .vgw__node:focus-visible { outline: none; }
-  .vgw__node:focus-visible .vgw__ring { stroke: var(--_tokens---color--fg); stroke-width: 4; }
-
-  .vgw__q { transition: opacity var(--_tokens---motion--base) ease; }
-  .vgw.has-focus .vgw__q:not(.is-active) { opacity: 0.22; }
-  .vgw.has-focus .vgw__q.is-active .vgw__link { opacity: 0.7; stroke-width: 2.5; }
-  .vgw.has-focus .vgw__q.is-active .vgw__arc { opacity: 0.9; }
-
-  /* ── legends ── */
-  .vgw__legends {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px 24px;
-    padding-top: 18px;
-    border-top: 1px solid var(--_tokens---color--line-soft);
-  }
-
-  .vgw__legend { display: flex; flex-direction: column; gap: 8px; transition: opacity var(--_tokens---motion--base) ease; min-width: 0; }
-  .vgw.has-focus .vgw__legend:not(.is-active) { opacity: 0.35; }
-
-  .vgw__legend-title {
+  /* Hover caption: a plate under the node. */
+  .vgw__tag {
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    transform: translate(-50%, 6px);
+    padding: 3px 10px;
+    font-family: var(--_tokens---font--sans);
     font-size: var(--_tokens---type--ultrathin);
+    line-height: 1.3;
+    white-space: nowrap;
+    color: var(--vgw-ink);
+    background: rgb(242 242 242 / 0.96);
+    border: 1px solid rgb(17 17 17 / 0.14);
+    border-radius: var(--_tokens---radius--pill);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--_tokens---motion--fast) ease;
+  }
+  /* The node stays unclipped so its tag can hang below it; the media is rounded instead. */
+  .vgw__node img, .vgw__node video, .vgw__initials { border-radius: 50%; overflow: hidden; }
+  .vgw__node:focus-visible .vgw__tag { opacity: 1; }
+  @media (hover: hover) { .vgw__node:hover .vgw__tag { opacity: 1; } }
+  .vgw__node--world .vgw__tag { top: auto; bottom: -2px; transform: translate(-50%, 100%); }
+  .vgw--compass .vgw__tag { display: none; }
+
+  /* Below 1024 the nodes are tap targets: grow the hit area to 44px. */
+  @media (pointer: coarse) {
+    .vgw__node::after { content: ''; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); border-radius: 50%; }
+  }
+
+  /* ── lobby lists ── */
+  .vgw__lists { display: grid; gap: 28px; align-content: start; }
+  .vgw__list-title {
+    margin: 0 0 10px;
+    font-family: var(--_tokens---font--mono);
+    font-size: var(--_tokens---type--code);
     font-weight: var(--_tokens---weight--base);
-    line-height: 1.35;
-    color: var(--q);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--_tokens---color--muted);
+  }
+  .vgw__worlds, .vgw__artists, .vgw__seats { list-style: none; margin: 0; padding: 0; }
+  .vgw__worlds { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; }
+  .vgw__world {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 6px 14px;
+    box-sizing: border-box;
+    border: 1px solid var(--_tokens---color--line-soft);
+    border-radius: var(--_tokens---radius--pill);
+    color: var(--_tokens---color--fg);
+    text-decoration: none;
+    transition: border-color var(--_tokens---motion--base) ease, background-color var(--_tokens---motion--base) ease;
+  }
+  .vgw__world.is-active { border-color: var(--q); background: color-mix(in srgb, var(--q) 14%, transparent); }
+  @media (hover: hover) { .vgw__world:hover { border-color: var(--q); } }
+  .vgw__world-n { font-family: var(--_tokens---font--mono); font-size: var(--_tokens---type--code); }
+  .vgw__world-look { white-space: nowrap; font-size: var(--_tokens---type--micro); color: var(--_tokens---color--muted); }
+  .vgw__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--q); flex-shrink: 0; }
+
+  .vgw__artists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+  .vgw__artist-btn {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 6px 0;
+    border: 0;
+    border-bottom: 1px solid var(--_tokens---color--line-soft);
+    background: none;
+    color: var(--_tokens---color--fg);
+    font-family: var(--_tokens---font--sans);
+    font-size: var(--_tokens---type--micro);
+    text-align: left;
+    cursor: pointer;
+  }
+  .vgw__artist-dots { display: inline-flex; gap: 4px; }
+  .vgw__artist-btn[aria-pressed="true"] { border-bottom-color: var(--_tokens---color--fg); font-weight: var(--_tokens---weight--mid); }
+  .vgw__artist-btn:focus-visible { outline: 2px solid var(--_tokens---color--fg); outline-offset: 2px; }
+  @media (hover: hover) { .vgw__artist-btn:hover .vgw__artist-name { text-decoration: underline; text-underline-offset: 3px; } }
+  .vgw__seats { padding: 4px 0 8px; }
+  .vgw__seats a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    font-size: var(--_tokens---type--micro);
+    color: var(--_tokens---color--fg);
     text-decoration: none;
   }
-  @media (hover: hover) {
-    .vgw__legend-title:hover { text-decoration: underline; text-underline-offset: 3px; }
-  }
+  @media (hover: hover) { .vgw__seats a:hover { text-decoration: underline; text-underline-offset: 3px; } }
 
-  .vgw__legend-people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
-
-  .vgw__legend-person { display: flex; flex-direction: column; text-decoration: none; padding: 1px 0; }
-
-  .vgw__legend-name {
-    font-size: var(--_tokens---type--ultrathin);
-    color: var(--_tokens---color--fg);
-    transition: color var(--_tokens---motion--base) ease;
-  }
-
-  .vgw__legend-arch {
-    font-size: var(--_tokens---type--ultrathin);
-    color: var(--_tokens---color--muted);
-    opacity: 0;
-    max-height: 0;
-    overflow: hidden;
-    transition: opacity var(--_tokens---motion--base) ease, max-height var(--_tokens---motion--base) ease;
-  }
-
-  .vgw__legend-person.is-lit .vgw__legend-name { color: var(--q); }
-  @media (hover: hover) {
-    .vgw__legend-person:hover .vgw__legend-name { color: var(--q); }
-  }
-
-  .vgw__legend-person.is-lit .vgw__legend-arch, .vgw__legend-person:focus-visible .vgw__legend-arch { opacity: 1; max-height: 2em; }
-  @media (hover: hover) {
-    .vgw__legend-person:hover .vgw__legend-arch { opacity: 1; max-height: 2em; }
-  }
-
-  @media (max-width: 1023.98px) {
-    .vgw__legends { grid-template-columns: 1fr; }
-    .vgw__legend-person { min-height: 44px; justify-content: center; padding: 4px 0; }
-    .vgw__legend-arch { opacity: 1; max-height: 2em; }
+  @media (max-width: 699.98px) {
+    .vgw__artists { grid-template-columns: minmax(0, 1fr); }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .vgw__q, .vgw__legend, .vgw__node image, .vgw__ring, .vgw__link, .vgw__arc,
-    .vgw__legend-name, .vgw__legend-arch { transition: none; }
+    .vgw__node, .vgw__node img, .vgw__node video, .vgw__q, .vgw__arc, .vgw__link, .vgw__artist-arc, .vgw__world, .vgw__tag { transition: none; }
+    .vgw__node:hover { transform: none; }
   }
 </style>
