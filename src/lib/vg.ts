@@ -151,16 +151,19 @@ const ALIASES: Record<string, string[]> = {
   devarsh: ['devarsh'],
 };
 
-/** Does this picture belong to this person (by first name, allowing aliases)? */
-export function isPersons(src: string, name: string): boolean {
+/** Does this picture belong to this person (by first name, aliases, or legacy module slug)? */
+export function isPersons(src: string, person: string | { name: string; module?: string }): boolean {
   const n = fileName(src).toLowerCase();
+  const name = typeof person === 'string' ? person : person.name;
+  const modBase = typeof person === 'string' ? null : person.module?.replace(/-\d+$/, '').toLowerCase() ?? null;
   const first = name.split(' ')[0].toLowerCase();
-  return (ALIASES[first] ?? [first]).some(a => n.includes(a));
+  const keys = [...(ALIASES[first] ?? [first]), ...(modBase ? [modBase] : [])];
+  return keys.some(a => n.includes(a));
 }
 
 /** A fused pair's GIF on its world page is named after both members. */
-export function isPairsFusion(src: string, members: { name: string }[]): boolean {
-  return stageOf(src) === 'fusion' && members.every(m => isPersons(src, m.name));
+export function isPairsFusion(src: string, members: { name: string; module?: string }[]): boolean {
+  return stageOf(src) === 'fusion' && members.every(m => isPersons(src, m));
 }
 // ── December looks: each world's 2026 renders (web-sized WebP, Adi's own) ──
 //
