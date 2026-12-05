@@ -164,12 +164,13 @@ export function isPairsFusion(src: string, members: { name: string }[]): boolean
 }
 // ── December looks: each world's 2026 renders (web-sized WebP, Adi's own) ──
 //
-// heroLoop is the hook for PC Visualiser's animated loops
-// (C:\ComfyUI\output\VG\web_loops\): drop `<world>-hero.mp4` (720px, H.264,
-// faststart, no audio) into public/images/virtual-gods/december/ and the
-// world page plays it over the poster. Until then the poster stands alone.
+// Loops come from PC Visualiser (C:\ComfyUI\output\VG\web_loops\, 1080px)
+// re-encoded to 720px: `<name>.mp4` (H.264, faststart) beside `<name>.webm`
+// (VP9), no audio. heroPoster is the loop's own first frame so the fade-in is
+// seamless; the page plays a loop only if its MP4 exists, else the still stands.
+// VG02 has no loop on purpose: its comic text went soft in motion.
 
-export interface VgDecemberPlate { src: string; title: string; alt: string }
+export interface VgDecemberPlate { src: string; title: string; alt: string; /** optional loop over this still */ loop?: string }
 
 export interface VgWorldDecember {
   /** Adi's name for the look. */
@@ -186,10 +187,11 @@ export const VG_LOBBY_BACKDROP = `${DEC}/lobby-artwork.webp`;
 export const WORLD_DECEMBER: Record<string, VgWorldDecember> = {
   vg01: {
     styleLabel: 'UV',
-    heroPoster: `${DEC}/vg01-hero.webp`,
+    heroPoster: `${DEC}/vg01-hero-poster.webp`,
     heroLoop: `${DEC}/vg01-hero.mp4`,
     heroAlt: 'World 01 in UV: violet and cyan forms glowing in a deep indigo space',
     plates: [
+      { src: `${DEC}/vg01-hero.webp`, title: 'UV render', alt: 'World 01 UV render' },
       { src: `${DEC}/vg01-uv-01.webp`, title: 'World UV 01', alt: 'World 01 UV render 01' },
       { src: `${DEC}/vg01-uv-02.webp`, title: 'World UV 02', alt: 'World 01 UV render 02' },
     ],
@@ -203,17 +205,18 @@ export const WORLD_DECEMBER: Record<string, VgWorldDecember> = {
   },
   vg03: {
     styleLabel: 'Metallic',
-    heroPoster: `${DEC}/vg03-hero.webp`,
+    heroPoster: `${DEC}/vg03-hero-poster.webp`,
     heroLoop: `${DEC}/vg03-hero.mp4`,
     heroAlt: 'World 03 rendered in copper against a black void',
-    plates: [],
+    plates: [{ src: `${DEC}/vg03-hero.webp`, title: 'Metallic', alt: 'World 03 metallic render' }],
   },
   vg04: {
     styleLabel: 'Illustrated',
-    heroPoster: `${DEC}/vg04-illustrated-hero.webp`,
+    heroPoster: `${DEC}/vg04-hero-poster.webp`,
     heroLoop: `${DEC}/vg04-hero.mp4`,
-    heroAlt: 'World 04 illustrated: whale lattice',
+    heroAlt: 'World 04: the striped vessel floating in the sky',
     plates: [
+      { src: `${DEC}/vg04-whales-poster.webp`, loop: `${DEC}/vg04-whales.mp4`, title: 'Whale lattice', alt: 'World 04 illustrated: whale lattice' },
       { src: `${DEC}/vg04-illustrated-lattice.webp`, title: 'Interior lattice', alt: 'World 04 illustrated: interior lattice' },
       { src: `${DEC}/vg04-illustrated-heat.webp`, title: 'Heat', alt: 'World 04 illustrated: heat' },
       { src: `${DEC}/vg04-illustrated-kaleidoscope.webp`, title: 'Kaleidoscope', alt: 'World 04 illustrated: kaleidoscope' },

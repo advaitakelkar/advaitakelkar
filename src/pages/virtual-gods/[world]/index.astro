@@ -108,14 +108,16 @@ const nextStage = () => String(++stageNum).padStart(2, '0');
               {hasLoop && (
                 <video
                   class:list={['vge-hero__media', worldId === 'vg02' && 'vge-hero__media--contain']}
-                  src={dec.heroLoop}
                   muted
                   loop
                   playsinline
                   preload="metadata"
                   data-vg-hero-loop
                   aria-hidden="true"
-                ></video>
+                >
+                  <source src={dec.heroLoop.replace(/\.mp4$/, '.webm')} type="video/webm" />
+                  <source src={dec.heroLoop} type="video/mp4" />
+                </video>
               )}
             </div>
           )}
@@ -130,7 +132,15 @@ const nextStage = () => String(++stageNum).padStart(2, '0');
             <div class="vge-grid" style="--cols:2">
               {dec.plates.map((plate) => (
                 <figure>
-                  <img class="vge-december-plate" src={plate.src} alt={plate.alt} width="1200" height="1200" loading="lazy" decoding="async" />
+                  <div class="vge-hero__stage vge-plate">
+                    <img class="vge-december-plate" src={plate.src} alt={plate.alt} width="1200" height="1200" loading="lazy" decoding="async" />
+                    {plate.loop && publicFileExists(plate.loop) && (
+                      <video class="vge-hero__media" muted loop playsinline preload="none" data-vg-hero-loop aria-hidden="true">
+                        <source src={plate.loop.replace(/\.mp4$/, '.webm')} type="video/webm" />
+                        <source src={plate.loop} type="video/mp4" />
+                      </video>
+                    )}
+                  </div>
                   <figcaption><strong>{plate.title}</strong></figcaption>
                 </figure>
               ))}
@@ -218,16 +228,17 @@ const nextStage = () => String(++stageNum).padStart(2, '0');
 </ExhibitionLayout>
 
 <script>
-  // The December loop plays over its own poster, once it can, unless motion is reduced.
+  // December loops fade in over their own poster while on screen, unless motion is reduced.
   const still = window.matchMedia('(prefers-reduced-motion: reduce)');
   function initHeroLoop() {
     document.querySelectorAll<HTMLVideoElement>('video[data-vg-hero-loop]').forEach((v) => {
       if (v.dataset.ready) return;
       v.dataset.ready = 'true';
       v.addEventListener('playing', () => v.classList.add('is-playing'));
-      const sync = () => { if (still.matches) { v.pause(); v.classList.remove('is-playing'); } else v.play().catch(() => {}); };
+      let seen = false;
+      const sync = () => { if (still.matches || !seen) { v.pause(); if (still.matches) v.classList.remove('is-playing'); } else v.play().catch(() => {}); };
+      new IntersectionObserver((es) => { seen = es.some((e) => e.isIntersecting); sync(); }, { threshold: 0.2 }).observe(v);
       still.addEventListener?.('change', sync);
-      sync();
     });
   }
   initHeroLoop();
