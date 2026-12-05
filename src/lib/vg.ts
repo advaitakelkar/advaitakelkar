@@ -7,15 +7,68 @@
 // actually went through:
 //
 //   one person, in 2D  → the illustration each member drew of their architect
-//   one person, in 3D  → the module each member built from it (a rotating GIF)
+//   one person, in 3D  → the module each member built from it (a rotating loop)
 //   two people         → the pair fused into one form
 //   four people        → the pairs merged into a world
 //   the final artwork  → the world's renders
 //
 // A picture's stage is read from its archv.in file name, which is the only
-// thing that says it; see stageOf().
+// thing that says it; see stageOf(). Optimized display media (MP4/WebM loops
+// with WebP posters, and display-sized WebP stills) are looked up from
+// src/lib/vg-media.json.
+
+import mediaManifest from './vg-media.json';
 
 export type Stage = 'illustration' | 'module' | 'module-view' | 'fusion' | 'fusion-view' | 'fusion-step' | 'process' | 'world' | 'other';
+
+export interface VgVideoAsset {
+  kind: 'video';
+  mp4: string;
+  webm: string;
+  poster: string;
+  prefer: 'mp4' | 'webm';
+  width: number;
+  height: number;
+}
+
+export interface VgImageAsset {
+  kind: 'image';
+  src: string;
+  width: number;
+  height: number;
+}
+
+export type VgMediaAsset = VgVideoAsset | VgImageAsset;
+
+export interface VgHubAsset {
+  mp4: string;
+  webm: string;
+  poster: string;
+  prefer: 'mp4' | 'webm';
+  width: number;
+  height: number;
+}
+
+const HUB_MAP = mediaManifest.hub as Record<string, VgHubAsset>;
+const MEDIA_MAP = mediaManifest.media as Record<string, VgMediaAsset>;
+
+/** Look up the optimized hub tile video + poster for a VGHub relative GIF path. */
+export function vgHubMedia(rel: string): VgHubAsset | null {
+  return HUB_MAP[rel] ?? null;
+}
+
+/** Look up the optimized exhibition video or WebP still for an /archv-in/ path. */
+export function vgMedia(src: string): VgMediaAsset | null {
+  return MEDIA_MAP[src] ?? null;
+}
+
+/** Return a lightweight static poster/image URL for any exhibition asset path. */
+export function vgPoster(src?: string | null): string | undefined {
+  if (!src) return undefined;
+  const hit = MEDIA_MAP[src];
+  if (!hit) return src;
+  return hit.kind === 'video' ? hit.poster : hit.src;
+}
 
 /** World slug (YAML) → its address. */
 export const WORLD_URL: Record<string, string> = {
@@ -64,6 +117,29 @@ export function stageOf(src: string): Stage {
   if (/\.gif$/i.test(n) && !/Evolution|Detail|Model-Render|Hi4|\d+R\.gif/i.test(n)) return 'module';
   if (/Process-Diagram|Evolution|Scene|Model-Render|Detail|R0?\d|D0?\d|R00|Render/i.test(n)) return 'world';
   return 'other';
+}
+
+/** Sort numbered or lettered fusion/process steps naturally, keeping summary tiles (e.g. 024_*, 026_*) at the end. */
+export function sortSteps(srcs: string[]): string[] {
+  const rank = (src: string): [number, number] => {
+    const raw = decodeURIComponent(src.split('/').pop() ?? '');
+    const n = fileName(src);
+    // Summary/triangle build-step tiles (024_1..7, 046_8, 006_3, 026_9..12, 048_10) stay after numbered/lettered steps
+    if (/^(024|026|046|048)_/.test(raw) || raw === '006_3.gif') {
+      const m = n.match(/^(\d+)/);
+      return [2, m ? Number(m[1]) : 99];
+    }
+    const letter = n.match(/^([A-F])\.gif$/i);
+    if (letter) return [0, letter[1].toUpperCase().charCodeAt(0)];
+    const num = n.match(/^(\d{1,2})\.(gif|jpe?g)$/i);
+    if (num) return [1, Number(num[1])];
+    return [3, 0];
+  };
+  return [...srcs].sort((a, b) => {
+    const [ga, va] = rank(a);
+    const [gb, vb] = rank(b);
+    return ga !== gb ? ga - gb : va - vb;
+  });
 }
 
 /** The names people's files go by on archv.in, where they differ from the YAML. */

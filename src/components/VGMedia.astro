@@ -1,0 +1,82 @@
+---
+// Renders an optimized Virtual Gods exhibition asset: looping muted MP4/WebM
+// video with a WebP poster for animated loops, or a display-sized WebP still.
+import { vgMedia } from '../lib/vg';
+
+interface Props {
+  src: string;
+  alt: string;
+  class?: string;
+  style?: string;
+  eager?: boolean;
+}
+
+const { src, alt, class: className = 'vge-work', style, eager = false } = Astro.props;
+const asset = vgMedia(src);
+---
+
+{asset?.kind === 'video' ? (
+  <video
+    class={className}
+    style={style}
+    autoplay
+    muted
+    loop
+    playsinline
+    preload="metadata"
+    poster={asset.poster}
+    width={asset.width}
+    height={asset.height}
+    aria-label={alt}
+    data-vg-loop
+  >
+    {asset.prefer === 'webm' ? (
+      <>
+        <source src={asset.webm} type="video/webm" />
+        <source src={asset.mp4} type="video/mp4" />
+      </>
+    ) : (
+      <>
+        <source src={asset.mp4} type="video/mp4" />
+        <source src={asset.webm} type="video/webm" />
+      </>
+    )}
+  </video>
+) : asset?.kind === 'image' ? (
+  <img
+    class={className}
+    style={style}
+    src={asset.src}
+    alt={alt}
+    width={asset.width}
+    height={asset.height}
+    loading={eager ? 'eager' : 'lazy'}
+    decoding="async"
+  />
+) : (
+  <img
+    class={className}
+    style={style}
+    src={src}
+    alt={alt}
+    loading={eager ? 'eager' : 'lazy'}
+    decoding="async"
+  />
+)}
+
+<script>
+  const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  function syncReducedMotion() {
+    document.querySelectorAll<HTMLVideoElement>('video[data-vg-loop]').forEach((v) => {
+      if (mq.matches) {
+        v.removeAttribute('autoplay');
+        v.pause();
+      } else {
+        v.play().catch(() => {});
+      }
+    });
+  }
+  syncReducedMotion();
+  mq.addEventListener?.('change', syncReducedMotion);
+  document.addEventListener('astro:page-load', syncReducedMotion);
+</script>

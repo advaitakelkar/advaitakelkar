@@ -331,6 +331,7 @@ const logoFor = (url: string): { src: string; mono: boolean } | null => {
       data-work-intro={hasWorkIntro ? "true" : undefined}
       data-design-brief={data.designBrief ? "true" : undefined}
       data-interactive={(data as any).interactive}
+      data-exhibition={isExhibition ? "true" : undefined}
       data-gong={project.id === "gong-powai" ? "true" : undefined}
       data-renders={isRenders ? "true" : "false"}
       data-category={category ? category.id : ''}
@@ -381,6 +382,22 @@ const logoFor = (url: string): { src: string; mono: boolean } | null => {
                         carry. The filter pill's spec (ProjectStackCard), set
                         here because that sheet only loads where the card
                         does; the label is the same pill, inverted. */}
+                    {isExhibition && (
+                      <dl class="vg-credits" aria-label="Exhibition credits">
+                        <div class="vg-credits__row">
+                          <dt>Dates</dt>
+                          <dd>1–31 August 2020</dd>
+                        </div>
+                        <div class="vg-credits__row">
+                          <dt>Participants</dt>
+                          <dd>Kuldeep Jangid, Ishita Parmar, Sneha Desai, Nayan Mote, Devarsh Sheth, Janhavi Shinde, Shravan Suresh, Yash Pradhan, Advaita Kelkar, Sohil Soni, Jinal Wadgama, Siddhesh Kadam, Anuj Modi, Varun Mehta</dd>
+                        </div>
+                        <div class="vg-credits__row">
+                          <dt>Web experience</dt>
+                          <dd>With Rijul Raut, Clockwerk Tech</dd>
+                        </div>
+                      </dl>
+                    )}
                     {(data as any).aim && <p class="project-aim">{(data as any).aim}</p>}
                     {((data as any).participants?.length ?? 0) > 0 && (
                       <div class="project-participants" aria-label="Participants">
@@ -934,7 +951,43 @@ const logoFor = (url: string): { src: string; mono: boolean } | null => {
   .vg-browser__frame[hidden], .vg-entrance[hidden] { display: none; }
   .vg-entrance { grid-column: 1 / -1; width: 100%; min-width: 0; min-height: calc(100svh - 100px); display: grid; place-items: center; padding: 48px 40px; border-top: 1px solid var(--_tokens---color--line-soft); box-sizing: border-box; }
   .vg-entrance__map { width: min(66svh, 680px); max-width: 100%; }
-  @media (max-width: 699.98px) { .vg-entrance { padding: 36px 28px; } .vg-entrance__map { width: 100%; } }
+  @media (max-width: 699.98px) { .vg-entrance { padding: 36px 28px; min-height: auto; } .vg-entrance__map { width: 100%; } }
+  .vg-credits {
+    margin: 14px 0 0;
+    padding: 12px 0 0;
+    border-top: 1px solid var(--_tokens---color--line-soft);
+    display: grid;
+    gap: 8px;
+    max-width: var(--_tokens---measure--sans);
+    font-family: var(--_tokens---font--sans);
+    font-size: var(--_tokens---type--micro);
+    line-height: 1.5;
+  }
+  .vg-credits__row {
+    display: grid;
+    grid-template-columns: 124px minmax(0, 1fr);
+    gap: 4px 14px;
+    align-items: baseline;
+  }
+  .vg-credits dt {
+    margin: 0;
+    color: var(--_tokens---color--muted);
+    font-weight: var(--_tokens---weight--base);
+    font-size: var(--_tokens---type--ultrathin);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .vg-credits dd {
+    margin: 0;
+    color: var(--_tokens---color--fg);
+    font-weight: var(--_tokens---weight--light);
+  }
+  @media (max-width: 699.98px) {
+    .vg-credits__row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    .project-detail[data-exhibition="true"] .project-desc-clip { max-height: none; }
+    .project-detail[data-exhibition="true"] .project-readmore-btn { display: none; }
+    .project-detail[data-exhibition="true"] .vg-browser__frame { height: 78svh; }
+  }
 
   .project-detail {
     padding-bottom: clamp(4rem, 8vh, 8rem);
@@ -7449,7 +7502,7 @@ const logoFor = (url: string): { src: string; mono: boolean } | null => {
     // would cover the drawings while the visitor is trying to read them.
     // The same for a page carrying an interactive piece: a fixed card over
     // it would cover the thing the page is for.
-    if (detail.dataset.workIntro === 'true' || detail.dataset.interactive || detail.dataset.designBrief === 'true' || detail.dataset.portraits === 'true') return;
+    if (detail.dataset.workIntro === 'true' || detail.dataset.interactive || detail.dataset.designBrief === 'true' || detail.dataset.portraits === 'true' || detail.dataset.exhibition === 'true') return;
     const phone = window.matchMedia('(max-width: 1023.98px)').matches;
     let card = detail.querySelector('.project-phone-card') as HTMLElement | null;
 
@@ -8110,8 +8163,21 @@ const logoFor = (url: string): { src: string; mono: boolean } | null => {
     const pairLinks = [...pairMenu.querySelectorAll<HTMLAnchorElement>('[data-vg-option]')];
     const mapLink = host.querySelector<HTMLAnchorElement>('[data-vg-home]')!;
     const closeMenus = () => menus.forEach(menu => { menu.open = false; });
+    const toolbar = host.querySelector<HTMLElement>('.vg-toolbar');
+    const scrollBehavior = (): ScrollBehavior =>
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    const revealToolbar = () => {
+      if (!toolbar) return;
+      const top = toolbar.getBoundingClientRect().top;
+      if (top > window.innerHeight * 0.42) {
+        host.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+      }
+    };
     menus.forEach(menu => menu.addEventListener('toggle', () => {
-      if (menu.open) menus.forEach(other => { if (other !== menu) other.open = false; });
+      if (menu.open) {
+        menus.forEach(other => { if (other !== menu) other.open = false; });
+        revealToolbar();
+      }
     }));
     document.addEventListener('click', e => { if (!(e.target as Element).closest('.vg-dropdown')) closeMenus(); });
     host.addEventListener('keydown', e => {
@@ -8140,6 +8206,9 @@ const logoFor = (url: string): { src: string; mono: boolean } | null => {
       syncNavigation(url.pathname);
       url.searchParams.set('embedded', '1');
       map.hidden = true; frame.hidden = false; frame.src = url.href;
+      if (host.getBoundingClientRect().top > 120) {
+        host.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+      }
     };
     host.addEventListener('click', e => {
       const link = (e.target as Element).closest<HTMLAnchorElement>('a');

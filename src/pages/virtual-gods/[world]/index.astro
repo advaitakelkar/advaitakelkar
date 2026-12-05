@@ -5,10 +5,11 @@
 // final artwork.
 import { getEntry } from 'astro:content';
 import VGModel from '../../../components/VGModel.astro';
+import VGMedia from '../../../components/VGMedia.astro';
 import ExhibitionLayout from '../../../layouts/ExhibitionLayout.astro';
 import VGExhibitionStyles from '../../../components/VGExhibitionStyles.astro';
 import { publicFileExists } from '../../../lib/content';
-import { WORLD_URL, stageOf, isPairsFusion } from '../../../lib/vg';
+import { WORLD_URL, stageOf, isPairsFusion, vgPoster } from '../../../lib/vg';
 
 export async function getStaticPaths() {
   const ex = await getEntry('exhibitions', 'virtual-gods');
@@ -38,9 +39,10 @@ const diagram = gallery.filter(g => /Process-Diagram/i.test(g));
 const evolution = gallery.filter(g => /Evolution/i.test(g));
 const pairsFused = q.pairs.map((p: any) => ({ p, src: gallery.find(g => isPairsFusion(g, p.members)) }));
 const used = new Set([...diagram, ...evolution, ...pairsFused.map((x: any) => x.src)]);
-const artwork = gallery.filter(g => !used.has(g) && stageOf(g) !== 'module');
+const artwork = [...new Set(gallery.filter(g => !used.has(g) && stageOf(g) !== 'module'))];
 const film = q.film && publicFileExists(vg(`films/${q.film}.mp4`)) ? vg(`films/${q.film}.mp4`) : null;
 const renders = [...(q.renders ?? [])].map((r: string) => vg(`posters/${r}.webp`)).filter((s: string) => publicFileExists(s));
+const heroPoster = vgPoster(artwork[0] ?? evolution[0]);
 ---
 
 <ExhibitionLayout
@@ -66,11 +68,11 @@ const renders = [...(q.renders ?? [])].map((r: string) => vg(`posters/${r}.webp`
           <div class="vge-grid" style="--cols:2;margin-top:12px">
             {q.sketchfab && (
               <figure>
-                <VGModel uid={q.sketchfab} title={`${q.number} — 3D model`} poster={evolution[0] ?? artwork[0]} />
+                <VGModel uid={q.sketchfab} title={`${q.number} — 3D model`} poster={heroPoster} />
                 <figcaption><strong>In 3D</strong>Drag to turn it · <a href={`https://sketchfab.com/models/${q.sketchfab}`} target="_blank" rel="noopener noreferrer">Open on Sketchfab ↗</a></figcaption>
               </figure>
             )}
-            {film && <figure><video class="vge-film" style="aspect-ratio:1/1;object-fit:cover" src={film} controls muted playsinline preload="metadata"></video><figcaption><strong>The film</strong></figcaption></figure>}
+            {film && <figure><video class="vge-film" style="aspect-ratio:1/1;object-fit:cover" src={film} poster={heroPoster} controls muted playsinline preload="metadata"></video><figcaption><strong>The film</strong></figcaption></figure>}
           </div>
           <div class="vge-prose">
             {blocks.map(b => b.verse
@@ -79,8 +81,8 @@ const renders = [...(q.renders ?? [])].map((r: string) => vg(`posters/${r}.webp`
           </div>
           {(diagram.length > 0 || evolution.length > 0) && (
             <div class="vge-grid" style="--cols:2;margin-top:16px">
-              {diagram.map((s: string) => <figure><img class="vge-work vge-work--photo" style="--ratio:auto;object-fit:contain" src={s} alt={`${q.number}, process diagram`} loading="lazy" /><figcaption><strong>Process diagram</strong></figcaption></figure>)}
-              {evolution.map((s: string) => <figure><img class="vge-work" src={s} alt={`${q.number}, evolution`} loading="lazy" /><figcaption><strong>Evolution</strong>The world, loop by loop</figcaption></figure>)}
+              {diagram.map((s: string) => <figure><VGMedia class="vge-work vge-work--photo" style="--ratio:auto;object-fit:contain" src={s} alt={`${q.number}, process diagram`} /><figcaption><strong>Process diagram</strong></figcaption></figure>)}
+              {evolution.map((s: string) => <figure><VGMedia class="vge-work" src={s} alt={`${q.number}, evolution`} /><figcaption><strong>Evolution</strong>The world, loop by loop</figcaption></figure>)}
             </div>
           )}
 
@@ -91,14 +93,11 @@ const renders = [...(q.renders ?? [])].map((r: string) => vg(`posters/${r}.webp`
             <div class="vge-stage__head"><span class="vge-stage__n">02</span><h2 class="vge-stage__title">The final artwork</h2></div>
             <div class="vge-grid" style="--cols:3">
               {[...artwork, ...renders].map((s: string, i: number) => (
-                <figure><img class="vge-work vge-work--photo" src={s} alt={`${q.number}, render ${i + 1}`} loading="lazy" /></figure>
+                <figure><VGMedia class="vge-work vge-work--photo" src={s} alt={`${q.number}, render ${i + 1}`} /></figure>
               ))}
             </div>
           </section>
         )}
-
-
-
 
       </article>
     </div>

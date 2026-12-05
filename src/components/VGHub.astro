@@ -1,36 +1,37 @@
 ---
-// The Virtual Gods hub exactly as archv.in had it: eight pair modules on an
-// octagon around the four worlds, every one a rotating GIF and a link to its
-// original page. Positions are the original's, measured from the rebuilt
-// page (public/archv-in/VirtualGods2020.html) — a 702px square of 207px
-// tiles — and set here as shares of the square so it scales with its column.
+// The Virtual Gods entrance circle, straight off archv.in/VirtualGods2020.html.
 //
-// The GIFs are black line art on transparent ground, so the square keeps the
-// original's #f2f2f2 page colour in every scheme; on a dark scheme the lines
-// would otherwise vanish.
-
+// Twelve square tiles sit inside a 619 × 619 grid (each tile 124 × 124 —
+// 20% of the field): eight fused pairs in a ring on the outside, four worlds
+// overlapping slightly at the centre. Every tile is a converted MP4/WebM loop
+// (with a lightweight WebP poster) composited over the circular ground with
+// mix-blend-mode: multiply so overlapping centre tiles never clip each other.
+//
+// Used in two places: big on the exhibition entrance, and compact as a
+// "you are here" map on every world and pair page.
 import { getEntry } from 'astro:content';
-import { hrefForArchvPage } from '../lib/vg';
+import { hrefForArchvPage, vgHubMedia } from '../lib/vg';
 
-export interface Props {
-  /** 'exhibition' links into the exhibition pages; 'archv' into the rebuilt originals. */
-  links?: 'exhibition' | 'archv';
-  /** The archv.in page this map is shown on (VG01, HejdukxScarpa…); its tile is marked. */
+interface Props {
+  /** archv.in page name of the page you're on (e.g. 'VG01', 'HejdukxScarpa'). */
   current?: string;
-  /** Small, as a map in a page's margin rather than the entrance. */
+  /** Compact mode: hides the hover label (the sidebar lists the names beside it). */
   compact?: boolean;
+  /** Where the tiles link: 'exhibition' (our rebuilt pages) or 'archv' (the mirror). */
+  target?: 'exhibition' | 'archv';
 }
-const { links = 'exhibition', current, compact = false } = Astro.props;
+
+const { current, compact = false, target = 'exhibition' } = Astro.props;
 const ex = await getEntry('exhibitions', 'virtual-gods');
 const quadrants = ex!.data.quadrants;
-const hrefOf = (page: string) => links === 'archv' ? `/archv-in/${page}.html` : hrefForArchvPage(quadrants, page);
 
-const S = 702; // the original composition's side, px
-const T = 207; // one tile, px
-const img = (p: string) => `/archv-in/images/${p}`;
+const hrefOf = (page: string) =>
+  target === 'archv' ? `/archv-in/${page}.html` : hrefForArchvPage(quadrants, page);
 
+const S = 619;
+const T = 124;
 const tiles = [
-  // outer ring — the eight pairs, clockwise from the top
+  // outer ring — the eight pairs, clockwise from top-left
   { x: 124, y: 0,   gif: 'HejdukxScarpa/024_6.gif',   href: 'SANAAxAndo',      label: 'SANAA x Tadao Ando' },
   { x: 371, y: 0,   gif: 'ItoxCorbusier/024_7.gif',   href: 'AndoxCorrea',     label: 'Tadao Ando x Charles Correa' },
   { x: 495, y: 124, gif: 'AndoxCorrea/046_8.gif',     href: 'ItoxCorbusier',   label: 'Toyo Ito x Le Corbusier' },
@@ -49,19 +50,66 @@ const pct = (v: number) => `${(v / S * 100).toFixed(3)}%`;
 ---
 
 <nav class:list={['vgh', compact && 'vgh--compact', current && 'has-current']} aria-label="Virtual Gods — the eight pairs and four worlds">
-  {tiles.map((t) => (
-    <a
-      class:list={['vgh__tile', t.href === current && 'is-current']}
-      href={hrefOf(t.href)}
-      aria-current={t.href === current ? 'page' : undefined}
-      style={`left:${pct(t.x)};top:${pct(t.y)};width:${pct(T)};`}
-      aria-label={t.label}
-    >
-      <img src={img(t.gif)} alt="" loading="lazy" decoding="async" />
-      <span class="vgh__label">{t.label}</span>
-    </a>
-  ))}
+  {tiles.map((t) => {
+    const asset = vgHubMedia(t.gif);
+    return (
+      <a
+        class:list={['vgh__tile', t.href === current && 'is-current']}
+        href={hrefOf(t.href)}
+        aria-current={t.href === current ? 'page' : undefined}
+        style={`left:${pct(t.x)};top:${pct(t.y)};width:${pct(T)};`}
+        aria-label={t.label}
+      >
+        {asset ? (
+          <video
+            autoplay
+            muted
+            loop
+            playsinline
+            preload="metadata"
+            poster={asset.poster}
+            width={asset.width}
+            height={asset.height}
+            aria-hidden="true"
+            data-vg-loop
+          >
+            {asset.prefer === 'webm' ? (
+              <>
+                <source src={asset.webm} type="video/webm" />
+                <source src={asset.mp4} type="video/mp4" />
+              </>
+            ) : (
+              <>
+                <source src={asset.mp4} type="video/mp4" />
+                <source src={asset.webm} type="video/webm" />
+              </>
+            )}
+          </video>
+        ) : (
+          <img src={`/archv-in/images/${t.gif}`} alt="" loading="lazy" decoding="async" />
+        )}
+        <span class="vgh__label">{t.label}</span>
+      </a>
+    );
+  })}
 </nav>
+
+<script>
+  const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  function syncHubMotion() {
+    document.querySelectorAll<HTMLVideoElement>('.vgh video[data-vg-loop]').forEach((v) => {
+      if (mq.matches) {
+        v.removeAttribute('autoplay');
+        v.pause();
+      } else {
+        v.play().catch(() => {});
+      }
+    });
+  }
+  syncHubMotion();
+  mq.addEventListener?.('change', syncHubMotion);
+  document.addEventListener('astro:page-load', syncHubMotion);
+</script>
 
 <style>
   .vgh {
@@ -93,7 +141,14 @@ const pct = (v: number) => `${(v / S * 100).toFixed(3)}%`;
   .vgh__tile:hover, .vgh__tile:focus-visible { z-index: 2; filter: drop-shadow(0 0 14px rgb(0 0 0 / 0.18)); }
   .vgh__tile:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
 
-  .vgh__tile img { width: 100%; height: 100%; display: block; }
+  .vgh__tile img,
+  .vgh__tile video {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+  }
 
   /* The original's hover caption: a small grey plate under the work. */
   .vgh__label {

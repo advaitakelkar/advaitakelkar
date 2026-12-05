@@ -1,23 +1,24 @@
 ---
-// One pair of the exhibition: two people, two architects, one fused form.
-// Read top to bottom it is the pair's own story — each member's
-// illustration, each member's module, the fusion, the model — with the
-// pair's archv.in text set where it speaks to each stage.
+// One pair of the exhibition, in the order the work was actually made:
+//   01 · One person, in 2D  (the two illustrations, exchanged)
+//   02 · One person, in 3D  (each person's module, plus its orthographic views)
+//   03 · Two people         (the fused form, its 3D model, views, step-by-step)
+//   04 · The film           (where the pair made one)
 import { getEntry } from 'astro:content';
 import VGModel from '../../../components/VGModel.astro';
+import VGMedia from '../../../components/VGMedia.astro';
 import ExhibitionLayout from '../../../layouts/ExhibitionLayout.astro';
 import VGExhibitionStyles from '../../../components/VGExhibitionStyles.astro';
 import { publicFileExists } from '../../../lib/content';
-import { PAIR, WORLD_URL, worldHref, stageOf, isPersons, isPairsFusion } from '../../../lib/vg';
+import { WORLD_URL, PAIR, worldHref, stageOf, isPersons, isPairsFusion, sortSteps, vgPoster } from '../../../lib/vg';
 
 export async function getStaticPaths() {
   const ex = await getEntry('exhibitions', 'virtual-gods');
   const qs = [...ex!.data.quadrants].sort((a, b) => a.number.localeCompare(b.number));
-  const order = qs.flatMap((q: any) => q.pairs.map((p: any) => ({ q, p })));
-  return order.map(({ q, p }: any) => ({
+  return qs.flatMap((q: any) => q.pairs.map((p: any) => ({
     params: { world: WORLD_URL[q.slug], pair: PAIR[p.slug].url },
     props: { q, p },
-  }));
+  })));
 }
 
 const { q, p } = Astro.props as any;
@@ -38,9 +39,10 @@ const modules = p.members.map((m: any) => {
 const fusion = worldGallery.find(g => isPairsFusion(g, p.members));
 const fusionVideo = !fusion && publicFileExists(vg(`mergers/${p.slug}.mp4`)) ? vg(`mergers/${p.slug}.mp4`) : null;
 const fusionViews = gallery.filter(g => stageOf(g) === 'fusion-view');
-const fusionSteps = gallery.filter(g => stageOf(g) === 'fusion-step');
-const process = gallery.filter(g => stageOf(g) === 'process');
+const fusionSteps = sortSteps(gallery.filter(g => stageOf(g) === 'fusion-step'));
+const process = sortSteps(gallery.filter(g => stageOf(g) === 'process'));
 const film = p.film && publicFileExists(vg(`films/${p.film}.mp4`)) ? vg(`films/${p.film}.mp4`) : null;
+const modelPoster = vgPoster(fusion ?? modules.find((m: any) => m.gif)?.gif);
 
 // The pair's archv.in text: what came before "Illustrations exchanged between
 // …" is about the two architects; what comes after is how they fused.
@@ -49,7 +51,6 @@ const cut = body.findIndex(t => /^Illustrations exchanged between|^Roberto Burle
 const onArchitects = cut >= 0 ? body.slice(0, cut) : body;
 const exchanged = cut >= 0 ? body[cut] : null;
 const onFusion = cut >= 0 ? body.slice(cut + 1) : [];
-const isVideo = (s: string) => s.endsWith('.mp4');
 ---
 
 <ExhibitionLayout
@@ -81,7 +82,7 @@ const isVideo = (s: string) => s.endsWith('.mp4');
           {exchanged && <p class="vge-stage__sub">{exchanged}</p>}
           <div class="vge-grid" style="--cols:2">
             {illustrations.filter((x: any) => x.src).map((x: any) => (
-              <figure><img class="vge-work vge-work--photo" src={x.src} alt={`${x.m.architect}, by ${x.m.name}`} loading="lazy" style="--ratio:4/5" />
+              <figure><VGMedia class="vge-work vge-work--photo" src={x.src} alt={`${x.m.architect}, by ${x.m.name}`} style="--ratio:4/5" />
                 <figcaption><strong>{x.m.name}</strong>repping {x.m.architect}</figcaption></figure>
             ))}
           </div>
@@ -94,9 +95,9 @@ const isVideo = (s: string) => s.endsWith('.mp4');
             {modules.map((x: any) => (
               <figure>
                 {x.gif
-                  ? <img class="vge-work" src={x.gif} alt={`${x.m.name}'s module`} loading="lazy" />
+                  ? <VGMedia class="vge-work" src={x.gif} alt={`${x.m.name}'s module`} />
                   : x.video
-                    ? <video class="vge-work" src={x.video} autoplay muted loop playsinline preload="metadata"></video>
+                    ? <video class="vge-work" src={x.video} autoplay muted loop playsinline preload="metadata" data-vg-loop></video>
                     : <div class="vge-work" aria-hidden="true"></div>}
                 <figcaption><strong>{x.m.name}</strong>{x.m.architect}</figcaption>
               </figure>
@@ -105,7 +106,7 @@ const isVideo = (s: string) => s.endsWith('.mp4');
           {modules.some((x: any) => x.views.length) && (
             <div class="vge-grid" style="--cols:6;--cols-sm:3;margin-top:12px">
               {modules.flatMap((x: any) => x.views.map((v: string) => (
-                <figure><img class="vge-work" src={v} alt={`${x.m.name}'s module, a view`} loading="lazy" /></figure>
+                <figure><VGMedia class="vge-work" src={v} alt={`${x.m.name}'s module, a view`} /></figure>
               )))}
             </div>
           )}
@@ -115,31 +116,31 @@ const isVideo = (s: string) => s.endsWith('.mp4');
           <div class="vge-stage__head"><span class="vge-stage__n">03</span><h2 class="vge-stage__title">Two people — the fusion</h2></div>
           {onFusion.length > 0 && <div class="vge-prose">{onFusion.map((t: string) => <p>{t}</p>)}</div>}
           <div class="vge-grid" style="--cols:2;margin-top:16px">
-            {fusion && <figure><img class="vge-work" src={fusion} alt={`${meta.title}, the fused form`} loading="lazy" /><figcaption><strong>The fused form</strong>{meta.title}</figcaption></figure>}
-            {fusionVideo && <figure><video class="vge-work" src={fusionVideo} autoplay muted loop playsinline preload="metadata"></video><figcaption><strong>The fused form</strong>{meta.title}</figcaption></figure>}
+            {fusion && <figure><VGMedia class="vge-work" src={fusion} alt={`${meta.title}, the fused form`} /><figcaption><strong>The fused form</strong>{meta.title}</figcaption></figure>}
+            {fusionVideo && <figure><video class="vge-work" src={fusionVideo} autoplay muted loop playsinline preload="metadata" data-vg-loop></video><figcaption><strong>The fused form</strong>{meta.title}</figcaption></figure>}
             {p.sketchfab && (
               <figure>
-                <VGModel uid={p.sketchfab} title={`${meta.title} — 3D model`} poster={fusion ?? modules.find((m: any) => m.gif)?.gif} />
+                <VGModel uid={p.sketchfab} title={`${meta.title} — 3D model`} poster={modelPoster} />
                 <figcaption><strong>In 3D</strong>Drag to turn it · <a href={`https://sketchfab.com/models/${p.sketchfab}`} target="_blank" rel="noopener noreferrer">Open on Sketchfab ↗</a></figcaption>
               </figure>
             )}
           </div>
           {fusionViews.length > 0 && (
             <div class="vge-grid" style="--cols:6;--cols-sm:3;margin-top:12px">
-              {fusionViews.map((v: string) => <figure><img class="vge-work" src={v} alt={`${meta.title}, a view`} loading="lazy" /></figure>)}
+              {fusionViews.map((v: string) => <figure><VGMedia class="vge-work" src={v} alt={`${meta.title}, a view`} /></figure>)}
             </div>
           )}
           {fusionSteps.length > 0 && (
             <>
               <p class="vge-stage__sub" style="margin-top:20px">How it fused, step by step.</p>
               <div class="vge-grid" style={`--cols:${Math.min(fusionSteps.length, 6)};--cols-sm:3`}>
-                {fusionSteps.map((v: string, i: number) => <figure><img class="vge-work" src={v} alt={`${meta.title}, step ${i + 1}`} loading="lazy" /><figcaption>Step {i + 1}</figcaption></figure>)}
+                {fusionSteps.map((v: string, i: number) => <figure><VGMedia class="vge-work" src={v} alt={`${meta.title}, step ${i + 1}`} /><figcaption>Step {i + 1}</figcaption></figure>)}
               </div>
             </>
           )}
           {process.length > 0 && (
             <div class="vge-grid" style="--cols:6;--cols-sm:3;margin-top:12px">
-              {process.map((v: string) => <figure><img class="vge-work vge-work--photo" src={v} alt={`${meta.title}, process`} loading="lazy" /></figure>)}
+              {process.map((v: string) => <figure><VGMedia class="vge-work vge-work--photo" src={v} alt={`${meta.title}, process`} /></figure>)}
             </div>
           )}
         </section>
@@ -147,10 +148,9 @@ const isVideo = (s: string) => s.endsWith('.mp4');
         {film && (
           <section class="vge-stage">
             <div class="vge-stage__head"><span class="vge-stage__n">04</span><h2 class="vge-stage__title">The film</h2></div>
-            <video class="vge-film" src={film} controls muted playsinline preload="metadata"></video>
+            <video class="vge-film" src={film} poster={modelPoster} controls muted playsinline preload="metadata"></video>
           </section>
         )}
-
 
       </article>
     </div>
