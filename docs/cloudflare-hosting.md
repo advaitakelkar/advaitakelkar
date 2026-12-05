@@ -44,7 +44,7 @@ Verified 28 November 2026 after publishing:
 
 - Home, Projects, About, Union Pier, Powerhouse, and Admin return HTTP 200 over validated HTTPS.
 - Resume PDF, sample project WebP, film MP4, robots.txt and sitemap.xml return HTTP 200 with correct content types. Video byte-range requests return HTTP 206.
-- `/powerhouse` and `/virtual-gods` return the intended 301 redirects. A nonexistent route returns the site 404.
+- `/powerhouse` returns the intended 301 redirect; `/virtual-gods` no longer redirects (5 Dec 2026: it is the exhibition lobby). A nonexistent route returns the site 404.
 - Root HTTP redirects to HTTPS. Both HTTP/HTTPS www redirect to the canonical domain preserving paths and query strings.
 - The Pages hostname returns `X-Robots-Tag: noindex`; the canonical domain does not.
 - Homepage visually verified in Chrome with design, images and navigation present.
