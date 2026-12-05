@@ -6,6 +6,12 @@ from what he says, and verifies.
 
 Last surveyed: **2026-09-09** — HEAD `be65d53`, `pnpm build` = 80 pages.
 
+## Virtual Gods exhibition — wheel lobby, December worlds and final credits — 4 December 2026
+
+Rebuilt the Virtual Gods exhibition across Phase A and Phase B: optimised web video/still assets, fixed swapped VG03/VG04 films and posters, promoted the interactive process wheel to `/virtual-gods` as the exhibition lobby (with the mobile quadrant compass and duplicate hub/toolbar removed), added December hero loops (VG01, VG03, VG04) and `2020 · 2026` side-by-side restyle comparisons on VG01–VG04, and dropped the duplicate 2020 restyle originals from the VG01–VG04 archive grids. Applied Adi’s final content/design choices: VG02 Toyo Ito credited to Ishita Parmar (14 lobby artists; connecting arcs for Ishita VG01 ↔ VG02 and Varun VG01 ↔ VG03; Sneha Desai in VG03 only), VG01 Shravan Suresh mapped to John Hejduk and Varun Mehta to Carlo Scarpa, VG03 accent colour set to copper (`#c87f56`) across world/pair pages and compass, and `/projects/virtual-gods` right half left intentionally blank. Verified with `pnpm check` and full `pnpm audit:responsive` (1,045 cases). Authorized by Adi ("once completed push"); pushed to `main` from the PC.
+
+---
+
 ## Site check fixed on Windows — 4 December 2026
 
 `pnpm check` failed on the PC in `scripts/audit-built-site.py`: HTML was read with the Windows default encoding, and `rel` paths used backslashes (48 false missing fragments). It now reads UTF-8 and compares POSIX paths. Authorized by Adi ("Okay fix and takeover"); pushed to main from the PC.
