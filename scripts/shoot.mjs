@@ -181,7 +181,10 @@ async function capture(label) {
   const failures = [];
   const quality = {};
 
-  for (const width of WIDTHS) {
+  // Four widths at a time: one by one, the route matrix outgrew CI's 10-minute step.
+  const queue = [...WIDTHS];
+  const checkWidths = async () => { while (queue.length) {
+    const width = queue.shift();
     const ctx = await browser.newContext({
       viewport: { width, height: 1000 },
       deviceScaleFactor: 1,
@@ -231,7 +234,8 @@ async function capture(label) {
 
     await ctx.close();
     process.stdout.write(`${width} `);
-  }
+  } };
+  await Promise.all(Array.from({ length: 4 }, checkWidths));
 
   await browser.close();
   await writeFile(path.join(OUT, `${label}.json`), JSON.stringify(prints, null, 1));
