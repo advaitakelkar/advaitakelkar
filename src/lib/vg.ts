@@ -179,6 +179,8 @@ export interface VgWorldDecember {
   heroLoop: string;
   heroAlt: string;
   plates: VgDecemberPlate[];
+  /** One 2020 world image and PC Visualiser's 2026 restyle of it, shown side by side. */
+  restyle: { original: string; base: string };
 }
 
 const DEC = '/images/virtual-gods/december';
@@ -186,6 +188,7 @@ export const VG_LOBBY_BACKDROP = `${DEC}/lobby-artwork.webp`;
 
 export const WORLD_DECEMBER: Record<string, VgWorldDecember> = {
   vg01: {
+    restyle: { original: '/images/virtual-gods/vg/opt/stills/vg01-009-vg01-r03.webp', base: `${DEC}/vg01-restyle` },
     styleLabel: 'UV',
     heroPoster: `${DEC}/vg01-hero-poster.webp`,
     heroLoop: `${DEC}/vg01-hero.mp4`,
@@ -197,6 +200,7 @@ export const WORLD_DECEMBER: Record<string, VgWorldDecember> = {
     ],
   },
   vg02: {
+    restyle: { original: '/images/virtual-gods/vg/opt/stills/vg02-009-arc-hv-vg-02-model-render-04.webp', base: `${DEC}/vg02-restyle` },
     styleLabel: 'Comic crisp',
     heroPoster: `${DEC}/vg02-hero.webp`,
     heroLoop: `${DEC}/vg02-hero.mp4`,
@@ -204,6 +208,7 @@ export const WORLD_DECEMBER: Record<string, VgWorldDecember> = {
     plates: [],
   },
   vg03: {
+    restyle: { original: '/images/virtual-gods/vg/opt/stills/vg03-018-vg04-r3.webp', base: `${DEC}/vg03-restyle` },
     styleLabel: 'Metallic',
     heroPoster: `${DEC}/vg03-hero-poster.webp`,
     heroLoop: `${DEC}/vg03-hero.mp4`,
@@ -211,6 +216,7 @@ export const WORLD_DECEMBER: Record<string, VgWorldDecember> = {
     plates: [{ src: `${DEC}/vg03-hero.webp`, title: 'Metallic', alt: 'World 03 metallic render' }],
   },
   vg04: {
+    restyle: { original: `${DEC}/vg04-2020-012-01.webp`, base: `${DEC}/vg04-restyle` },
     styleLabel: 'Illustrated',
     heroPoster: `${DEC}/vg04-hero-poster.webp`,
     heroLoop: `${DEC}/vg04-hero.mp4`,
