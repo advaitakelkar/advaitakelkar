@@ -6,6 +6,7 @@ import Icon from '../../components/Icon.astro';
 import BookText from '../../components/PowerhouseBookText.astro';
 import EditorialFlow from '../../components/PowerhouseEditorialFlow.astro';
 import PowerhouseDiagram from '../../components/PowerhouseDiagram.astro';
+import PowerhouseGraph from '../../components/PowerhouseGraph.astro';
 import PowerhouseBookStudies from '../../components/PowerhouseBookStudies.astro';
 import ChapterTwo from '../../components/PowerhouseChapterTwo.astro';
 import type { StackBar, Card } from '../../lib/powerhouse-glance';
@@ -487,17 +488,31 @@ const book: { id: string; num: string; short: string; title: string; subtitle?: 
     ],
   },
   {
-    id: 'ch5', num: '5', short: 'Notes & Bib', title: 'Notes and Bibliography', subtitle: 'Scholarly citations, references and endnotes',
+    // The one local chapter: New York City. Chapters 1 to 4 stay general.
+    id: 'ch5', num: '5', short: 'The Site', title: 'The Site', subtitle: 'Why this site',
     sections: [
-      { id: '5-1', num: '5.1', title: 'Notes to Chapter 1' },
-      { id: '5-2', num: '5.2', title: 'Notes to Chapter 2' },
-      { id: '5-3', num: '5.3', title: 'Notes to Chapter 3' },
-      { id: '5-4', num: '5.4', title: 'Notes to Chapter 4' },
-      { id: '5-5', num: '5.5', title: 'Master Bibliography' },
+      { id: '5-1', num: '5.1', title: 'Why New York', planned: true },
+      { id: '5-2', num: '5.2', title: 'Who Cannot Charge, and Where', planned: true },
+      { id: '5-3', num: '5.3', title: 'Public Projects to Attach To', planned: true },
+      { id: '5-4', num: '5.4', title: 'Candidate Sites Compared', planned: true },
+      { id: '5-5', num: '5.5', title: 'Climate and Risk', planned: true },
+      { id: '5-6', num: '5.6', title: 'The Chosen Site', planned: true },
+    ],
+  },
+  {
+    // Notes are not a numbered chapter on the page; 'ch6' is their internal id only.
+    id: 'ch6', num: '6', short: 'Notes & Bib', title: 'Notes and Bibliography', subtitle: 'Scholarly citations, references and endnotes',
+    sections: [
+      { id: '6-1', num: '6.1', title: 'Notes to Chapter 1' },
+      { id: '6-2', num: '6.2', title: 'Notes to Chapter 2' },
+      { id: '6-3', num: '6.3', title: 'Notes to Chapter 3' },
+      { id: '6-4', num: '6.4', title: 'Notes to Chapter 4' },
+      { id: '6-5', num: '6.5', title: 'Notes to Chapter 5' },
+      { id: '6-6', num: '6.6', title: 'Master Bibliography' },
     ],
   },
 ];
-const openingTitle = (c: typeof book[number]) => c.id === 'ch1' ? 'From charging time to civic life' : c.id === 'ch2' ? 'Reading the charging landscape' : c.id === 'ch3' ? 'A New Kind of Station' : c.id === 'ch4' ? 'From Catalogue to Building' : c.title;
+const openingTitle = (c: typeof book[number]) => c.id === 'ch1' ? 'From charging time to civic life' : c.id === 'ch2' ? 'Reading the charging landscape' : c.id === 'ch3' ? 'A New Kind of Station' : c.id === 'ch4' ? 'From Catalogue to Building' : c.id === 'ch5' ? 'Why this site' : c.title;
 
 // The section that holds the five data slides below.
 const dataSection = '1-1';
@@ -802,7 +817,7 @@ const rawBibs = bibliography.map((html, i) => {
   };
 });
 
-const mindmapNotes = (['1', '2', '3', '4'] as const).flatMap((ch) =>
+const mindmapNotes = (['1', '2', '3', '4', '5'] as const).flatMap((ch) =>
   notesFor(ch).map((nt) => {
     const plain = stripHtml(nt.html);
     const lower = plain.toLowerCase();
@@ -823,7 +838,7 @@ const mindmapNotes = (['1', '2', '3', '4'] as const).flatMap((ch) =>
       ch,
       n: nt.n,
       fromSection: nt.from,
-      notesSectionId: `5-${ch}`,
+      notesSectionId: `6-${ch}`,
       shortLabel,
       plain,
       bibIds: matchedBibs.map((b) => b.id),
@@ -837,7 +852,7 @@ const referenceSources = bibliography.map((html, i) => ({
   urls: [...html.matchAll(/href="([^"#]+)"/g)].map(m => m[1]),
   titles: [...html.matchAll(/<(?:i|em)>([\s\S]*?)<\/(?:i|em)>/g)].map(m => referenceKey(m[1])).filter(t => t.length > 12),
 }));
-const referenceChapters = book.slice(0, 4).map(chapter => ({chapter, notes: notesFor(chapter.num)}));
+const referenceChapters = book.slice(0, 5).map(chapter => ({chapter, notes: notesFor(chapter.num)})).filter(c => c.notes.length);
 
 const mindmapBibs = rawBibs.map((b) => ({
   id: b.id,
@@ -902,7 +917,7 @@ const mindmapBibs = rawBibs.map((b) => ({
       <span class="ph__row-label" aria-hidden="true">Chapters</span>
       {book.map((c, i) => (
         <button type="button" data-chapter={c.id} aria-pressed={i === 0 ? 'true' : 'false'}>
-          {c.short}{c.id !== 'ch5' && <sup class="ph__chapter-number" aria-label={`Chapter ${c.num}`}>{c.num.padStart(2, '0')}</sup>}
+          {c.short}{c.id !== 'ch6' && <sup class="ph__chapter-number" aria-label={`Chapter ${c.num}`}>{c.num.padStart(2, '0')}</sup>}
         </button>
       ))}
     </nav>
@@ -911,7 +926,7 @@ const mindmapBibs = rawBibs.map((b) => ({
       <div class="ph__index-panel">
       {book.map((c, i) => (
         <div class="ph__index-ch" data-index-chapter={c.id} data-active={i === 0 ? 'true' : 'false'} data-open={i === 0 ? 'true' : 'false'}>
-          {c.id === 'ch5' ? <button type="button" class="ph__index-chtitle" data-chapter="ch5">Notes and Bibliography ↗</button> : <>
+          {c.id === 'ch6' ? <button type="button" class="ph__index-chtitle" data-chapter="ch6">Notes and Bibliography ↗</button> : <>
           <button type="button" class="ph__index-chtitle" data-index-toggle={c.id} aria-expanded={i === 0 ? 'true' : 'false'}><span>{c.num}.0</span> {c.title}<i class="ph__index-caret" aria-hidden="true"><Icon name="chevron" dir="e" /></i></button>
           <div class="ph__index-fold"><ol>
             <li>
@@ -935,7 +950,7 @@ const mindmapBibs = rawBibs.map((b) => ({
     </div>
 
     <!-- Secondary tabs: the open chapter's sections -->
-    {book.filter(c => c.id !== 'ch5').map((c, i) => (
+    {book.filter(c => c.id !== 'ch6').map((c, i) => (
       <nav class="ph__subtabs" data-subtabs={c.id} aria-label={`Chapter ${c.num} sections`} hidden={i !== 0}>
         <span class="ph__row-label" aria-hidden="true">Chapter {c.num}</span>
         <button type="button" data-section={`${c.num}-0`} aria-pressed="false" title={`${c.num}.0 ${openingTitle(c)}`}>
@@ -977,6 +992,7 @@ const mindmapBibs = rawBibs.map((b) => ({
           <div class="ph__read-unit">
             <EditorialFlow section="ch1" paragraphs={bookText['ch1'].body.slice(0, 4).map(p => linkNotes(p, '1'))} allParagraphs={bookText['ch1'].body} offset={0} />
             <PowerhouseBookStudies group="pause" />
+            <PowerhouseBookStudies group="drawings" />
             <ol class="ph__argument-path" aria-label="The argument in sequence" style="width:100%;margin:0">
               <li><span>01</span>A public pause</li><li><span>02</span>A useful programme</li><li><span>03</span>A public place</li>
             </ol>
@@ -1009,7 +1025,7 @@ const mindmapBibs = rawBibs.map((b) => ({
 
         <div class="ph__editorial">
           <div class="ph__read-unit">
-            <EditorialFlow section="1-1" paragraphs={bookText['1-1'].body.slice(0, 3).map(p => linkNotes(p, '1'))} allParagraphs={bookText['1-1'].body} offset={0} />
+            <EditorialFlow section="1-1" paragraphs={bookText['1-1'].body.slice(0, 3).map(p => linkNotes(p, '1'))} allParagraphs={bookText['1-1'].body} offset={0} graphs={[{ name: 'efficiency', after: 0 }, { name: 'us-fleet-2040', after: 1 }, { name: 'home-bill', after: 2 }]} />
 <div class="ph__infig" id="usa" aria-labelledby="usa-title">
                 <div class="ph__fig-header">
                   <span class="ph__fig-tag">Map 1.1</span>
@@ -1043,6 +1059,7 @@ const mindmapBibs = rawBibs.map((b) => ({
                 <p class="ph__fig-key">Each dot on the map groups nearby charging locations, and its size grows with the number of charging points there. Public means open to any driver, even when the equipment is privately owned; private means workplaces, fleets and apartment blocks that report their chargers. Home chargers are not counted anywhere.</p>
                 <p class="ph__fig-src">Source: US DOE, Alternative Fuels Data Center, station inventory, 18 Oct 2026</p>
               </div>
+            <PowerhouseGraph name="stations" />
             <div class="ph__figrow ph__figrow--compact ph__figrow--3">
               <div class="ph__fig-header">
                 <span class="ph__fig-tag">Figure 1.1</span>
@@ -1184,7 +1201,7 @@ const mindmapBibs = rawBibs.map((b) => ({
 
         <div class="ph__editorial">
           <div class="ph__read-unit">
-            <EditorialFlow section="1-4" paragraphs={bookText['1-4'].body.slice(0, 2).map(p => linkNotes(p, '1'))} allParagraphs={bookText['1-4'].body} offset={0} />
+            <EditorialFlow section="1-4" paragraphs={bookText['1-4'].body.slice(0, 2).map(p => linkNotes(p, '1'))} allParagraphs={bookText['1-4'].body} offset={0} graphs={[{ name: 'pops-quality', after: 1 }]} />
             <div class="ph__figrow ph__figrow--compact ph__figrow--2">
               <div class="ph__fig-header">
                 <span class="ph__fig-tag">Figure 1.5</span>
@@ -1307,20 +1324,20 @@ const mindmapBibs = rawBibs.map((b) => ({
       </div>
     </details>
 
-    {book.slice(1).map((c) => c.id === 'ch5' ? (
-      <details class="ph__ch-group" data-chapter-group="ch5">
+    {book.slice(1).map((c) => c.id === 'ch6' ? (
+      <details class="ph__ch-group" data-chapter-group="ch6">
         <summary class="ph__ch-sum"><h2 class="ph__ch-title">Notes and Bibliography</h2><span class="ph__ch-arrow" aria-hidden="true"><Icon name="arrow" class="ph__ch-chevron" /></span></summary>
-        <section class="ph__references" id="ch5" data-chapter-head="ch5" data-section-panel="5-0" aria-label="Notes and bibliography by chapter">
+        <section class="ph__references" id="ch6" data-chapter-head="ch6" data-section-panel="6-0" aria-label="Notes and bibliography by chapter">
           <div class="ph__references-top"><h2>Notes</h2><p>Notes to Chapters 1–4, followed by the complete bibliography.</p></div>
           {referenceChapters.map(({chapter, notes}) => (
-            <section class="ph__reference-chapter" id={`s-5-${chapter.num}`} aria-labelledby={`references-heading-${chapter.num}`}>
+            <section class="ph__reference-chapter" id={`s-6-${chapter.num}`} aria-labelledby={`references-heading-${chapter.num}`}>
               <h3 id={`references-heading-${chapter.num}`}>{chapter.title}<sup class="ph__chapter-number">{chapter.num.padStart(2,'0')}</sup></h3>
               <ol class="ph__notes-list">
                 {notes.map(note => <li id={`note-${chapter.num}-${note.n}`} value={note.n}><span set:html={note.html} /> <a class="ph__note-back" href={`#ref-${chapter.num}-${note.n}`} aria-label={`Back to Chapter ${chapter.num}, note ${note.n}`}>Back</a></li>)}
               </ol>
             </section>
           ))}
-          <section class="ph__reference-chapter ph__reference-bibliography" id="s-5-5" aria-labelledby="references-bibliography-heading">
+          <section class="ph__reference-chapter ph__reference-bibliography" id="s-6-6" aria-labelledby="references-bibliography-heading">
             <h2 id="references-bibliography-heading">Bibliography</h2>
             <ul class="ph__bib-list">{referenceSources.map(source => <li id={source.id} set:html={source.html} />)}</ul>
           </section>
@@ -1350,7 +1367,7 @@ const mindmapBibs = rawBibs.map((b) => ({
                   <li><span>01</span>Ground &amp; access</li><li><span>02</span>Time &amp; demand</li><li><span>03</span>Rules &amp; adaptation</li>
                 </ol>
                 <ChapterTwo blockId="ch2" text={bookText[c.id]} />
-              ) : (c.id === 'ch3' || c.id === 'ch4') && bookText[c.id] ? (
+              ) : (c.id === 'ch3' || c.id === 'ch4' || c.id === 'ch5') && bookText[c.id] ? (
                 <ChapterTwo blockId={c.id} chapter={c.num} text={bookText[c.id]} />
               ) : bookText[c.id] ? (
                 <BookText text={bookText[c.id]} chapter={c.num} />
@@ -1373,7 +1390,7 @@ const mindmapBibs = rawBibs.map((b) => ({
                 </span>
               </summary>
               <div class="ph__fold-body">
-                {(c.id === 'ch2' || c.id === 'ch3' || c.id === 'ch4') && bookText[sec.id] ? (
+                {(c.id === 'ch2' || c.id === 'ch3' || c.id === 'ch4' || c.id === 'ch5') && bookText[sec.id] ? (
                   <ChapterTwo blockId={sec.id} chapter={c.num} text={bookText[sec.id]} />
                 ) : bookText[sec.id] ? (
                   <BookText text={bookText[sec.id]} chapter={c.num} />
@@ -1409,7 +1426,7 @@ const mindmapBibs = rawBibs.map((b) => ({
           <div class="ph__mm-head-left">
             <span class="ph__row-label">Mindmap &amp; Bibliography Explorer</span>
             <strong id="ph-mm-dialog-title">Scholarly Bibliography &amp; Thematic Citation Network</strong>
-            <span class="ph__mm-stats" data-mm-stats>64 nodes · 142 citation links</span>
+            <span class="ph__mm-stats" data-mm-stats>{bibliography.length} sources · loading citation links</span>
           </div>
           <button type="button" class="ph__mm-close" data-mm-close aria-label="Close Mindmap">
             Close <span>[Esc]</span> ×
@@ -1427,7 +1444,7 @@ const mindmapBibs = rawBibs.map((b) => ({
             />
           </div>
           <div class="ph__mm-pills" role="group" aria-label="Filter by thematic lens">
-            <button type="button" data-mm-bib-filter="all" aria-pressed="true">All Literature (58)</button>
+            <button type="button" data-mm-bib-filter="all" aria-pressed="true">All Literature ({bibliography.length})</button>
             <button type="button" data-mm-bib-filter="typology" aria-pressed="false">Civic Station Marvel</button>
             <button type="button" data-mm-bib-filter="sustainability" aria-pressed="false">Sustainability</button>
             <button type="button" data-mm-bib-filter="phenomenology" aria-pressed="false">Phenomenology</button>
@@ -1501,7 +1518,7 @@ const mindmapBibs = rawBibs.map((b) => ({
         <button type="button" data-citation-close aria-label="Close reference">×</button>
       </div>
       <div class="ph__citation-body" data-citation-body></div>
-      <a class="ph__citation-bib" data-citation-bib href="#s-5-5">Go to bibliography ↗</a>
+      <a class="ph__citation-bib" data-citation-bib href="#s-6-6">Go to bibliography ↗</a>
     </aside>
   </article>
 
@@ -3064,7 +3081,7 @@ const mindmapBibs = rawBibs.map((b) => ({
   .ph__references :is(.ph__notes-list, .ph__bib-list) { columns: 1; font-family: var(--_tokens---font--editorial); font-size: var(--_tokens---type--ui); line-height: 1.65; }
   .ph__references :is(.ph__notes-list, .ph__bib-list) li { margin-bottom: 16px; }
   .ph__reference-additional .ph__bib-list { columns: 2; column-gap: var(--ph-reading-gap); }
-  .ph__references :is([id^="bib-"], [id^="s-5-"]) { scroll-margin-top: calc(var(--ph-toc-h, 140px) + 80px); }
+  .ph__references :is([id^="bib-"], [id^="s-6-"]) { scroll-margin-top: calc(var(--ph-toc-h, 140px) + 80px); }
   @media (max-width: 699.98px) {
     .ph__references { padding-inline: 0; }
     .ph__reference-pair { grid-template-columns: minmax(0, 1fr); gap: 28px; }
@@ -3072,12 +3089,12 @@ const mindmapBibs = rawBibs.map((b) => ({
   }
 
   /* A shared, quiet reading surface for the two completed chapters. */
-  :is([data-chapter-group="ch1"], [data-chapter-group="ch2"], [data-chapter-group="ch3"], [data-chapter-group="ch4"]) .ph__fold {
+  :is([data-chapter-group="ch1"], [data-chapter-group="ch2"], [data-chapter-group="ch3"], [data-chapter-group="ch4"], [data-chapter-group="ch5"]) .ph__fold {
     background: transparent; box-shadow: none; padding-inline: 20px;
   }
-  :is([data-chapter-group="ch1"], [data-chapter-group="ch2"], [data-chapter-group="ch3"], [data-chapter-group="ch4"]) .ph__fold-meta,
-  :is([data-chapter-group="ch1"], [data-chapter-group="ch2"], [data-chapter-group="ch3"], [data-chapter-group="ch4"]) .ph__book-running-foot { display: none; }
-  :is([data-chapter-group="ch1"], [data-chapter-group="ch2"], [data-chapter-group="ch3"], [data-chapter-group="ch4"]) .ph__fold-title {
+  :is([data-chapter-group="ch1"], [data-chapter-group="ch2"], [data-chapter-group="ch3"], [data-chapter-group="ch4"], [data-chapter-group="ch5"]) .ph__fold-meta,
+  :is([data-chapter-group="ch1"], [data-chapter-group="ch2"], [data-chapter-group="ch3"], [data-chapter-group="ch4"], [data-chapter-group="ch5"]) .ph__book-running-foot { display: none; }
+  :is([data-chapter-group="ch1"], [data-chapter-group="ch2"], [data-chapter-group="ch3"], [data-chapter-group="ch4"], [data-chapter-group="ch5"]) .ph__fold-title {
     font-size: clamp(1.3rem, 1.05rem + .6vw, 1.7rem); font-weight: var(--_tokens---weight--title); line-height: 1.25; white-space: normal; overflow: visible;
   }
   .ph__chapter-number { font-family: var(--_tokens---font--mono); font-size: var(--_tokens---type--code); font-weight: 400; line-height: 1; vertical-align: super; margin-left: 9px; letter-spacing: .02em; color: var(--_tokens---color--muted); }
@@ -3087,12 +3104,12 @@ const mindmapBibs = rawBibs.map((b) => ({
   .ph__argument-path li { position: relative; display: grid; align-content: start; gap: 8px; padding: 20px; border: 1px solid color-mix(in srgb, var(--_tokens---color--fg) 16%, var(--_tokens---color--bg)); border-radius: 6px; background: color-mix(in srgb, var(--_tokens---color--fg) 4%, var(--_tokens---color--bg)); font-size: var(--_tokens---type--reading); line-height: 1.4; }
   .ph__argument-path li span { font-family: var(--_tokens---font--mono); color: var(--_tokens---color--muted); font-size: var(--_tokens---type--code); }
   .ph__argument-path li:not(:last-child)::after { content: '→'; position: absolute; right: -25px; top: 50%; transform: translateY(-50%); font-size: 21px; color: var(--_tokens---color--muted); }
-  :is([data-chapter-group="ch1"], [data-chapter-group="ch2"], [data-chapter-group="ch3"], [data-chapter-group="ch4"]) .ph__book-running-head { border: 0; padding-top: 8px; margin-bottom: 26px; font-family: var(--_tokens---font--mono); letter-spacing: .035em; font-size: var(--_tokens---type--code); }
-  :is([data-chapter-group="ch1"], [data-chapter-group="ch2"], [data-chapter-group="ch3"], [data-chapter-group="ch4"]) .ph__book-running-head span:last-child { display: none; }
+  :is([data-chapter-group="ch1"], [data-chapter-group="ch2"], [data-chapter-group="ch3"], [data-chapter-group="ch4"], [data-chapter-group="ch5"]) .ph__book-running-head { border: 0; padding-top: 8px; margin-bottom: 26px; font-family: var(--_tokens---font--mono); letter-spacing: .035em; font-size: var(--_tokens---type--code); }
+  :is([data-chapter-group="ch1"], [data-chapter-group="ch2"], [data-chapter-group="ch3"], [data-chapter-group="ch4"], [data-chapter-group="ch5"]) .ph__book-running-head span:last-child { display: none; }
   @media (max-width: 699.98px) {
     .ph { --ph-reading-gap: 24px; }
     .ph .ph__ch-title { font-size: 27px; font-weight: var(--_tokens---weight--title); }
-    :is([data-chapter-group="ch1"], [data-chapter-group="ch2"], [data-chapter-group="ch3"], [data-chapter-group="ch4"]) .ph__fold { padding-inline: 0; }
+    :is([data-chapter-group="ch1"], [data-chapter-group="ch2"], [data-chapter-group="ch3"], [data-chapter-group="ch4"], [data-chapter-group="ch5"]) .ph__fold { padding-inline: 0; }
     .ph__argument-path { grid-template-columns: minmax(0, 1fr); gap: 24px; }
     .ph__argument-path li { padding: 16px; font-size: 14px; }
     .ph__argument-path li:not(:last-child)::after { content: '↓'; right: auto; left: 50%; top: auto; bottom: -24px; transform: translateX(-50%); font-size: 17px; }
@@ -3445,8 +3462,8 @@ const mindmapBibs = rawBibs.map((b) => ({
     .ph__chapters button { min-height: 44px; min-width: 44px; padding: 6px 12px; }
     .ph__subtabs button, .ph__index > summary, .ph__mm-trigger { min-height: 36px; min-width: 36px; }
   }
-  :is([data-chapter-group="ch1"],[data-chapter-group="ch2"],[data-chapter-group="ch3"],[data-chapter-group="ch4"]) .ph__fold-title { font-size:20px; line-height:1.3; font-weight:var(--_tokens---weight--subhead); }
-  :is([data-chapter-group="ch1"],[data-chapter-group="ch2"],[data-chapter-group="ch3"],[data-chapter-group="ch4"]) .ph__fold:not([open]) > .ph__fold-sum .ph__fold-title { font-size:20px; line-height:1.3; font-weight:var(--_tokens---weight--subhead); }
+  :is([data-chapter-group="ch1"],[data-chapter-group="ch2"],[data-chapter-group="ch3"],[data-chapter-group="ch4"], [data-chapter-group="ch5"]) .ph__fold-title { font-size:20px; line-height:1.3; font-weight:var(--_tokens---weight--subhead); }
+  :is([data-chapter-group="ch1"],[data-chapter-group="ch2"],[data-chapter-group="ch3"],[data-chapter-group="ch4"], [data-chapter-group="ch5"]) .ph__fold:not([open]) > .ph__fold-sum .ph__fold-title { font-size:20px; line-height:1.3; font-weight:var(--_tokens---weight--subhead); }
   .ph__fold:not([open]) > .ph__fold-sum { padding-block:5px; min-height:32px; }
   @media (min-width: 700px) { .ph__column-turn { break-before:column; } }
   @media (max-width: 699.98px) {
@@ -3547,7 +3564,7 @@ const mindmapBibs = rawBibs.map((b) => ({
       sectionBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.section === id)));
       chapterBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.chapter === ch)));
       indexChapters.forEach((c) => (c.dataset.active = String(c.dataset.indexChapter === ch)));
-      if (!index?.open) openChapter(ch === 'ch5' ? null : ch);
+      if (!index?.open) openChapter(ch === 'ch6' ? null : ch);
       book.querySelectorAll<HTMLElement>('[data-subtabs]').forEach((n) => (n.hidden = n.dataset.subtabs !== ch));
       syncTocHeight();
       const btn = sectionBtns.find((b) => b.dataset.section === id);
@@ -3623,7 +3640,7 @@ const mindmapBibs = rawBibs.map((b) => ({
       // Exact source URLs or publication titles; an uncertain match opens the full list.
       const entry = entries.find(el => urls.length && [...el.querySelectorAll<HTMLAnchorElement>('a[href^="http"]')].some(a => urls.includes(a.href)))
         || entries.find(el => titles.some(title => normaliseCitation(el.textContent || '').includes(title)));
-      return entry ? `#${entry.id}` : '#s-5-5';
+      return entry ? `#${entry.id}` : '#s-6-6';
     };
     const positionCitation = () => {
       if (!citation.matches(':popover-open') || !citationTrigger) return;
@@ -3771,7 +3788,7 @@ const mindmapBibs = rawBibs.map((b) => ({
     addEventListener('scroll', () => { if (!jumping && !ticking) { ticking = true; requestAnimationFrame(spy); } }, { passive: true });
     spy();
     // Restore a linked chapter or section on refresh.
-    if (/^#(?:ch[1-5]|s-[1-5]-\d+|note-[1-4]-\d+|bib-\d+)$/.test(location.hash)) requestAnimationFrame(() => jumpToHashInBook(location.hash));
+    if (/^#(?:ch[1-6]|s-[1-6]-\d+|note-[1-5]-\d+|bib-\d+)$/.test(location.hash)) requestAnimationFrame(() => jumpToHashInBook(location.hash));
 
     // 90% Screen Mindmap Lightbox wiring
     const mmLightbox = book.querySelector<HTMLElement>('[data-mm-lightbox]');
@@ -3797,7 +3814,7 @@ const mindmapBibs = rawBibs.map((b) => ({
             closeMindmap();
             // Bibliography entries may refer to a whole chapter or its opening,
             // neither of which has a data-section button.
-            const opening = sectionId.match(/^([1-4])-0$/);
+            const opening = sectionId.match(/^([1-5])-0$/);
             const target = opening ? `ch${opening[1]}` : sectionId;
             jumpToHashInBook(`#${target.startsWith('ch') ? '' : 's-'}${target}`);
           },

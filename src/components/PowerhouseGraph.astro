@@ -1,0 +1,201 @@
+---
+import graphs from '../data/powerhouse-graphs.json';
+export type GraphName = keyof typeof graphs;
+interface Props {
+  name: GraphName;
+  inline?: boolean;
+}
+type Graph = { title: string; video?: string; stills: string[]; alt: string[]; units: string; caveat: string; source: string };
+const { name, inline = false } = Astro.props;
+const g = graphs[name] as Graph;
+const base = '/powerhouse/graphs';
+const primaryStill = g.stills[g.stills.length - 1];
+---
+<figure class:list={['phg', { 'phg--inline': inline }]} data-graph={name}>
+  <div class="phg__stage">
+    <img
+      class="phg__still"
+      src={`${base}/${primaryStill}.webp`}
+      alt={g.alt.join(' ')}
+      width="1600"
+      height="900"
+      loading="lazy"
+      decoding="async"
+    />
+    {g.video && (
+      <video
+        class="phg__video"
+        autoplay
+        muted
+        loop
+        playsinline
+        preload="none"
+        width="1600"
+        height="900"
+        aria-label={`${g.title}. ${g.alt.join(' ')}`}
+        data-src={`${base}/${g.video}.mp4`}
+      ></video>
+    )}
+  </div>
+  <figcaption>
+    <b>{g.title}.</b>{' '}{g.units} {g.caveat}
+    <span>Source: {g.source}</span>
+  </figcaption>
+</figure>
+<style>
+  .phg {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+    max-width: 960px;
+    min-width: 0;
+    margin: 8px auto 24px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .phg--inline {
+    display: block;
+    max-width: none;
+    margin: 14px 0 20px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .phg__stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: var(--_tokens---color--bg);
+  }
+  .phg__still,
+  .phg__video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: transparent;
+    mix-blend-mode: multiply;
+    filter: contrast(1.02) brightness(1.01);
+  }
+  .phg__video {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .phg__stage.is-playing .phg__video {
+    visibility: visible;
+  }
+  .phg__stage.is-playing .phg__still {
+    visibility: hidden;
+  }
+  /* invert(0.9333) maps #FFFFFF directly to #111111 (17/255) even when multi-column
+     layout or hardware video layers isolate mix-blend-mode; lighten clamps any video
+     compression jitter to the #111111 stage ground for zero visible edges. */
+  :global(html.mode-dark) .phg__still,
+  :global(html.mode-dark) .phg__video {
+    filter: invert(0.9333) hue-rotate(180deg);
+    mix-blend-mode: lighten;
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not(.mode-light)) .phg__still,
+    :global(:root:not(.mode-light)) .phg__video {
+      filter: invert(0.9333) hue-rotate(180deg);
+      mix-blend-mode: lighten;
+    }
+  }
+  .phg figcaption {
+    font-family: var(--_tokens---font--sans);
+    font-size: var(--_tokens---type--ui);
+    line-height: 1.45;
+    letter-spacing: normal;
+    color: var(--_tokens---color--fg);
+  }
+  .phg figcaption span {
+    display: block;
+    margin-top: 4px;
+    font-size: var(--_tokens---type--code);
+    color: var(--_tokens---color--muted);
+  }
+  .phg--inline figcaption {
+    margin-top: 7px;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  .phg--inline figcaption span {
+    margin-top: 2px;
+    font-size: var(--_tokens---type--code);
+  }
+</style>
+<script>
+  // Seamless inline looping: lazy-loads near viewport, auto-plays while visible,
+  // pauses cleanly off-screen, and keeps the crisp WebP still for reduced-motion readers.
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const visible = new Set<HTMLVideoElement>();
+
+  const sync = (video: HTMLVideoElement) => {
+    const stage = video.closest('.phg__stage');
+    if (!stage) return;
+    if (reducedMotion.matches) {
+      video.pause();
+      stage.classList.remove('is-playing');
+      return;
+    }
+    const inView = visible.has(video);
+    if (inView && !video.src && video.dataset.src) {
+      video.src = video.dataset.src;
+      video.load();
+    }
+    if (inView) {
+      video.muted = true;
+      video.loop = true;
+      video.play().catch(() => {});
+    } else if (video.src) {
+      video.pause();
+    }
+  };
+
+  // Preload slightly ahead of scrolling into view so loops start without delay.
+  const loadObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach(({ target, isIntersecting }) => {
+        if (!isIntersecting || reducedMotion.matches) return;
+        const video = target.querySelector<HTMLVideoElement>('.phg__video');
+        if (video && !video.src && video.dataset.src) {
+          video.src = video.dataset.src;
+          video.load();
+        }
+      });
+    },
+    { rootMargin: '240px 0px', threshold: 0.01 }
+  );
+
+  // Play when visible, pause when scrolled away.
+  const playObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach(({ target, isIntersecting }) => {
+        const video = target.querySelector<HTMLVideoElement>('.phg__video');
+        if (!video) return;
+        if (isIntersecting) visible.add(video);
+        else visible.delete(video);
+        sync(video);
+      });
+    },
+    { threshold: 0.05 }
+  );
+
+  document.querySelectorAll<HTMLVideoElement>('.phg__video').forEach((video) => {
+    const stage = video.closest('.phg__stage');
+    const figure = video.closest('.phg');
+    if (!stage || !figure) return;
+    video.addEventListener('playing', () => {
+      if (!reducedMotion.matches) stage.classList.add('is-playing');
+    });
+    loadObserver.observe(figure);
+    playObserver.observe(figure);
+  });
+
+  reducedMotion.addEventListener('change', () => {
+    document.querySelectorAll<HTMLVideoElement>('.phg__video').forEach(sync);
+  });
+</script>

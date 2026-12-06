@@ -1,13 +1,15 @@
 ---
 import PowerhouseImages from './PowerhouseImages.astro';
+import PowerhouseGraph, { type GraphName } from './PowerhouseGraph.astro';
 import slots from '../data/powerhouse-image-slots.json';
 interface Props {
   section: string;
   paragraphs: string[];
   allParagraphs?: string[];
   offset?: number;
+  graphs?: { name: GraphName; after: number }[];
 }
-const { section, paragraphs, allParagraphs = paragraphs, offset = 0 } = Astro.props;
+const { section, paragraphs, allParagraphs = paragraphs, offset = 0, graphs = [] } = Astro.props;
 const images = ((slots as Record<string, {medium?:string}[]>)[section] || [])
   .map((image,index) => ({...image,index})).filter(image => image.medium !== 'diagram');
 const eligible = allParagraphs.map((text,index) => ({text,index})).filter(item => !item.text.startsWith('<figure'));
@@ -16,8 +18,9 @@ const placements = images.map((image,index) => ({
   paragraph: eligible[Math.floor(index * eligible.length / images.length)]?.index ?? 0,
 }));
 const localImages = placements.filter(item => item.paragraph >= offset && item.paragraph < offset + paragraphs.length);
+const localGraphs = graphs.filter(item => item.after >= offset && item.after < offset + paragraphs.length);
 // Most passages stay in two columns; a complete three-image sequence can use three.
-const wideColumns = localImages.length === 3 && paragraphs.length >= 3 ? 3 : 2;
+const wideColumns = localImages.length === 3 && paragraphs.length >= 3 && localGraphs.length === 0 ? 3 : 2;
 const isBlock = (text:string) => /^<(figure|h3|p)\b/.test(text);
 ---
 <div class="ph-story" data-editorial-flow={section} style={`--ph-story-wide:${wideColumns}`}>
@@ -26,6 +29,9 @@ const isBlock = (text:string) => /^<(figure|h3|p)\b/.test(text);
       <PowerhouseImages section={section} imageIndex={item.imageIndex} inline />
     )}
     {isBlock(paragraph) ? <Fragment set:html={paragraph} /> : <p set:html={paragraph} />}
+    {localGraphs.filter(item => item.after === offset + index).map(item =>
+      <PowerhouseGraph name={item.name} inline />
+    )}
   </>)}
 </div>
 <style>

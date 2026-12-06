@@ -871,7 +871,7 @@ export function initPowerhouseMindmap(opts: MindmapOptions) {
         if (item?.sections[0]) {
           onJumpToSection(item.sections[0]);
         } else {
-          onJumpToSection('5-5');
+          onJumpToSection('6-6');
         }
       } else if (hit.kind === 'chapter') {
         onJumpToSection(`${hit.chapter}-0`);

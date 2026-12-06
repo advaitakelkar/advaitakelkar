@@ -5,6 +5,7 @@ import figures4 from '../data/powerhouse-chapter4-figures.json';
 import Powerhouse2030Scenario from './Powerhouse2030Scenario.astro';
 import PowerhouseDiagram from './PowerhouseDiagram.astro';
 import PowerhouseImages from './PowerhouseImages.astro';
+import type { GraphName } from './PowerhouseGraph.astro';
 import EditorialFlow from './PowerhouseEditorialFlow.astro';
 // Chapters 2–4 share this renderer; each chapter's figure groups are keyed by block id.
 const figures = { ...figures2, ...figures3, ...figures4 };
@@ -13,6 +14,18 @@ const {blockId,chapter='2',text}=Astro.props;
 type Figure = {label:string;value:string;caption:string;source:string;url?:string;graphic?:string;image?:{src:string;alt:string};rows?:string[][];bars?:(string|number)[][]};
 type Group = {after:number;cols:number;flow?:boolean;compact?:boolean;items:Figure[]};
 const groups:Group[]=(figures as Record<string,Group[]>)[blockId]||[];
+// Thesis Manim loops, rendered inline inside .ph-story right after the 0-indexed paragraph they explain.
+const graphSlots:Record<string,{name:GraphName;after:number}[]>={
+  ch2:[{name:'us-network-mix',after:2},{name:'fleet',after:3},{name:'newyork',after:4}],
+  '2-1':[{name:'parking',after:1}],
+  '2-2':[{name:'nrel-2030-mix',after:3}],
+  '2-3':[{name:'waiting',after:6}],
+  '2-4':[{name:'stop',after:5}],
+  '2-6':[{name:'grid-buffer',after:2}],
+  '3-4':[{name:'canopy',after:2}],
+  '3-6':[{name:'noplug',after:2}],
+};
+const blockGraphs=graphSlots[blockId]||[];
 const ends=[...new Set([...groups.map(g=>g.after),text.body.length])].sort((a,b)=>a-b);
 let previous=0;
 const units=ends.map(end=>{
@@ -38,7 +51,7 @@ const linked=(s:string)=>s.replace(/<sup>(\d+)<\/sup>/g,(_,n)=>`<sup id="ref-${c
       {unit.segments.map(segment=>segment.table ? (
         <Fragment set:html={linked(segment.table)} />
       ) : (
-        <EditorialFlow section={blockId} paragraphs={(segment.paragraphs || []).map(linked)} allParagraphs={text.body} offset={segment.start || 0} />
+        <EditorialFlow section={blockId} paragraphs={(segment.paragraphs || []).map(linked)} allParagraphs={text.body} offset={segment.start || 0} graphs={blockGraphs} />
       ))}
       {unit.groups.map(group=>(
         <div class:list={["ph2-figrow", {"ph2-figrow--wide":group.cols===1,"ph2-figrow--flow":group.flow,"ph2-figrow--compact":group.compact}]} style={`--ph2-cols:${group.cols};--ph2-stat-size:${group.cols>3?'1.25rem':'2rem'}`}>

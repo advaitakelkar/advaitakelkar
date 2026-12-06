@@ -6,6 +6,12 @@ from what he says, and verifies.
 
 Last surveyed: **2026-09-09** — HEAD `be65d53`, `pnpm build` = 80 pages.
 
+## Powerhouse thesis graphs — local review, 5 December 2026
+
+Adi asked to put all eight new graphs on the site and view them locally. Added to The Powerhouse: stations by opening date (§1.1), fleet against the plug (2.0, after paragraph 4), New York ports (end of 2.0), parking per household (2.1), places of waiting (2.3), stop times (2.4), canopy against one stop (3.4), programmes without the plug (3.6). New `PowerhouseGraph.astro` + `powerhouse-graphs.json`; web files in `public/powerhouse/graphs/` (1600×900, built from the Architect bot's `powerhouse-graphs/final/`). Loops load on scroll; reduced motion gets stills. Source, units and caveats are real text. Graph 2 uses the full loop (Adi has not chosen). `pnpm check` and `pnpm audit:responsive` (1,045 cases) passed. Local only; no commit or push.
+
+---
+
 ## Virtual Gods exhibition — wheel lobby, December worlds and final credits — 4 December 2026
 
 Rebuilt the Virtual Gods exhibition across Phase A and Phase B: optimised web video/still assets, fixed swapped VG03/VG04 films and posters, promoted the interactive process wheel to `/virtual-gods` as the exhibition lobby (with the mobile quadrant compass and duplicate hub/toolbar removed), added December hero loops (VG01, VG03, VG04) and `2020 · 2026` side-by-side restyle comparisons on VG01–VG04, and dropped the duplicate 2020 restyle originals from the VG01–VG04 archive grids. Applied Adi’s final content/design choices: VG02 Toyo Ito credited to Ishita Parmar (14 lobby artists; connecting arcs for Ishita VG01 ↔ VG02 and Varun VG01 ↔ VG03; Sneha Desai in VG03 only), VG01 Shravan Suresh mapped to John Hejduk and Varun Mehta to Carlo Scarpa, VG03 accent colour set to copper (`#c87f56`) across world/pair pages and compass, and `/projects/virtual-gods` right half left intentionally blank. Verified with `pnpm check` and full `pnpm audit:responsive` (1,045 cases). Authorized by Adi ("once completed push"); pushed to `main` from the PC. 5 December: removed the `/virtual-gods → /projects/virtual-gods` 301 from `public/_redirects`, which reversed the 30 September "one entrance" decision — the lobby and its 51 `href="/virtual-gods"` links were bouncing to the project page on the live site.
