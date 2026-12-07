@@ -1,10 +1,36 @@
 import { defineConfig } from 'astro/config';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { imageSize } from './src/lib/imageSize.ts';
 
 // Keystatic admin UI is available in dev mode only.
 // In production (astro build), site is fully static → Firebase-deployable.
 const isDev = process.argv.includes('dev');
 
-const integrations = [];
+const integrations = [{
+  // width/height on every built <img> that has neither, read from the file.
+  // The zero-specificity rule keeps the attributes from changing how CSS sizes it;
+  // they only reserve the aspect ratio before the file arrives.
+  name: 'ak-image-sizes',
+  hooks: {
+    'astro:build:done': async ({ dir, pages }) => {
+      for (const { pathname } of pages) {
+        const file = [`${pathname}index.html`, `${pathname.replace(/\/$/, '')}.html`].map(p => new URL(p, dir)).find(u => existsSync(u));
+        if (!file) continue;
+        let added = false;
+        // Scripts are matched first so markup built inside them is left alone.
+        const html = readFileSync(file, 'utf8').replace(/<script\b[\s\S]*?<\/script>|<img\b(?:[^>"']|"[^"]*"|'[^']*')*>/g, tag => {
+          if (tag.startsWith('<script') || /\s(width|height)=/.test(tag)) return tag;
+          const src = tag.match(/\ssrc="(\/[^"?#]+)"/)?.[1];
+          const size = src && imageSize(decodeURIComponent(src.replaceAll('&amp;', '&')));
+          if (!size) return tag;
+          added = true;
+          return `<img data-sized width="${size.width}" height="${size.height}"${tag.slice(4)}`;
+        });
+        if (added) writeFileSync(file, html.replace('<head>', '<head><style>:where(img[data-sized]){width:auto;height:auto}</style>'));
+      }
+    },
+  },
+}];
 
 if (isDev) {
   const { default: keystatic } = await import('@keystatic/astro');

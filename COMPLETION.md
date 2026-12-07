@@ -6,6 +6,16 @@ from what he says, and verifies.
 
 Last surveyed: **2026-09-09** — HEAD `be65d53`, `pnpm build` = 80 pages.
 
+## Portfolio 2027 PDF — release uploaded, local review, 7 December 2026
+
+Adi chose the 32-page V5. Release `portfolio-2027` is public on GitHub (35,595,723 bytes, SHA-256 `d5de4afc…`); `src/data/portfolio.js` points at it, so the Portfolio links are on locally. Local preview with the Function: `http://localhost:4330`. Not pushed. Before a push: PDF page 12 links to Tower of the Quiet Witness, which is `draft: true` locally (still live today).
+
+---
+
+## Powerhouse Chapter 5, The Site — local review, 5 December 2026
+
+Chapter 5 written from the New York site research of 5 December (General Research bot report `nyc-ev-charging-powerhouse-site-selection.md`). Table 5.1 names five candidates: Downtown Jamaica (Queens), Jerome–Gun Hill garage (Norwood, Bronx), Brooklyn Army Terminal East Lot (Sunset Park), St. George courthouse garage (Staten Island), Atlantic Basin (Red Hook). Lead named in 5.6: Downtown Jamaica, to be confirmed on site; the Bronx garage (Jerome–190th from Adi's October shortlist, or Jerome–Gun Hill from the research) is left open for Adi. 49 notes, bibliography 101 → 144. Four new Manim loops (5.1, 5.2, 5.4, 5.5); scenes in the Architect bot's `powerhouse-graphs/site5/`, copies in Drive `Powerhouse graphs/chapter-5-site-2026-12-05/`. Chapters 2.0, 4.0 and 4.6 reworded only to point at Chapter 5. Cells with no sourced figure read "not found". `pnpm check` and `pnpm audit:responsive` (1,045 cases, production preview) passed. Local only; no commit or push.
+
 ## Powerhouse thesis graphs — local review, 5 December 2026
 
 Adi asked to put all eight new graphs on the site and view them locally. Added to The Powerhouse: stations by opening date (§1.1), fleet against the plug (2.0, after paragraph 4), New York ports (end of 2.0), parking per household (2.1), places of waiting (2.3), stop times (2.4), canopy against one stop (3.4), programmes without the plug (3.6). New `PowerhouseGraph.astro` + `powerhouse-graphs.json`; web files in `public/powerhouse/graphs/` (1600×900, built from the Architect bot's `powerhouse-graphs/final/`). Loops load on scroll; reduced motion gets stills. Source, units and caveats are real text. Graph 2 uses the full loop (Adi has not chosen). `pnpm check` and `pnpm audit:responsive` (1,045 cases) passed. Local only; no commit or push.
@@ -1241,3 +1251,33 @@ while keeping phone, tablet and desktop reading and navigation usable.
 - Slider films (`SLIDER_FILMS` in `index.astro`): Habersham Hall, SCAD Design Built and Deleuze and Guattari play their film (muted, looping, not preloaded) while their slide is centred, over a poster of the film's proportions; other slides' films pause. Reduced-motion users get the poster only. Checked at 1440 px: Habersham's film played and stopped when the slider moved on. Not checked on phones or in a build.
 - Slider films are now five-second clips (supersedes the full-film note above): `public/featured/<id>.mp4` and a first-frame `.jpg` poster, cut with ffmpeg, muted, about 0.15–1.35 MB each. Sources and start times: Powerhouse film v15 from 70.8 s (aerial), Union Pier film from 45 s (proposal aerial), Habersham film from 9 s (The Veil), SCAD Twelve Spaces from 0 s, Deleuze reel from 0 s. The Powerhouse is featured (`featured: true`); it has no `coverImage`, so the slider accepts a film poster in its place. Featured is now 11.
 - Slider timing: film slides stay 5 s, stills 3 s, and the countdown ring follows (`--dwell`). Two fixes found on the way: the scroll watcher no longer flips back to the slide being left mid-move, and the countdown is no longer restarted when the slider's own move settles (that had made every slide run long). Measured over one 40 s pass at desktop width: stills 3.0 s, films 5.0–5.1 s, all five films played, no flip-backs.
+
+## Outside review: mechanical fixes — local, unpushed, 6 December 2026
+
+Typos (T4D, OSL, About, Alt Verse repeated model name), Savannah/Mumbai place tags, entry-page
+titles, page descriptions, cover og:image:alt and missing share images, series thumbnail alts,
+sitemap trailing slashes + lastmod + dropping the empty tag, the St Thomas link, and build-time
+image width/height. Still open for Adi: factual tags, missing years, disciplines and studios,
+SCAD Design Built image alts, render-view alts. Later: srcset, GIF to video, JSON-LD.
+
+## Phase 3: Thesis wording & Chapter 5 status — local, unpushed, 6 December 2026
+
+- `/projects/the-powerhouse` (`src/pages/projects/the-powerhouse.astro`): replaced the opening Abstract block inside `.ph__intro` with Editor's approved three-paragraph summary (`Summary`), left Phase 1's updated meta description in place, and added the `Research in progress` status pill on Chapter 5 (`The Site`). Verified local build renders all 7 filled-in Chapter 5 blocks (`ch5`, `5-1`–`5-6`) from `src/data/powerhouse-book.json` with 0 pending blocks left.
+- `/about` (`src/pages/about.astro:160`) and `/academic` (`src/content/categories/academic.yaml:7`): updated thesis line from `cultural fusion` to `EV charging`. Zero other `cultural fusion` hits in the repo.
+- Checks: `pnpm check` passed (lint, 73 editor entries, 96 pages built, 0 missing references/fragments/duplicate IDs); 33 responsive contract cases (3 changed routes × 11 widths, 320–1920 px) passed with 0 failures; visually verified at 1440 px and 390 px (plus 320 px Ch5 open). Waiting on Ops for the re-printed CV PDF and V5 portfolio PDF.
+
+## Phase 2: Hide 10 imageless/course pages & remove Admin from menu — local, unpushed, 6 December 2026
+
+- Added `draft: z.boolean().default(false)` to `src/content.config.ts` (and `keystatic.config.ts`) plus `isPublishedProject()` in `src/lib/content.ts`. Filtered all 11 `getCollection("projects")` call sites (`[slug].astro`, `projects/index.astro`, `[category].astro`, `tags/[slug].astro`, `work/[tag].astro`, `index.astro`, `sitemap.xml.ts`, `SideNav.astro`, `Breadcrumb.astro`, `Footer.astro`, `admin.astro`) and dropped the 10 routes from `src/data/responsive-contract.json`.
+- Marked `draft: true` (files and images kept in repo, nothing deleted): `tower-of-the-quiet-witness`, `bom-mum`, `karshid-resort-and-homestay`, `mumbai-masshousing`, `siddharth-municipal-general-hospital`, `architectural-practice`, `computer-aided-design`, `global-practice`, `theory-criticism`, `ai-collaboration`. `/academic` now shows 7 works (B.Arch tab auto-hidden); `/projects` shows 47 works.
+- Removed the `Admin` link and `/admin` from `data-page-order` in `src/components/Breadcrumb.astro`. `/admin` route itself stays intact (`noindex`).
+- Lock audit: `SiteLock.astro` was only gating those 5 course pages (all 52 other projects are in `PUBLIC_PROJECT_SLUGS`); full HTML was in `dist/` behind the script overlay. With those 5 hidden, 0 locked projects remain in the public build. `SiteLock.astro` untouched.
+- Checks: `pnpm check` passed (lint, 73 editor entries, 86 pages built, 0 missing references/fragments/duplicate IDs across 29,253 local refs; 0 leaks of hidden URLs or `/admin` links in `dist/` and `sitemap.xml`); `pnpm audit:responsive` passed (935 cases, 0 horizontal overflow); visually verified Home, `/projects`, `/freelancer`, `/academic`, and open Pages menu at 1440 px and 390 px. Experiments grouping plan awaiting go. Local only; unpushed.
+
+## Portfolio PDF link via GitHub Release — local, unpushed, 7 December 2026
+
+Pages Function `functions/Advaita-Kelkar-Portfolio-2027.pdf.js` streams the release asset named in `src/data/portfolio.js`. Home (intro and Portfolio row), SideNav and About link to it in `pnpm dev`; builds do too once the constant is set. Release `portfolio-2027` (35.6 MB PDF) was published and the constant set at 09:58 on 7 December by someone other than the Web session that built this; confirm with Adi. With the constant set, builds now show the link. Not pushed, so the live path still 404s. Steps: `docs/portfolio-release.md`. Self-check: `pnpm audit:portfolio` (part of `pnpm check`). Open: the PDF's Tower of the Quiet Witness link would 404 while that page is hidden.
+
+## Push to main — 7 December 2026
+
+Adi's "push" (relayed by Mac Director): the 6–7 December work and the 5 December Chapter 5 went to production, Portfolio link on (release `portfolio-2027`, 32-page V5). Supersedes the "local, unpushed" and "No release or tag yet" notes above. `pnpm check` and `pnpm audit:responsive` (935 cases) passed before the push.

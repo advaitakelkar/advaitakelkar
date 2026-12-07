@@ -38,6 +38,11 @@ export function publicFilesLike(publicDir: string, prefix: string, ext: string):
 // Slugs for public/unlocked projects that do not require site-lock password
 export const BYPASS_SLUGS = PUBLIC_PROJECT_SLUGS;
 
+/** True when a project belongs in the public build (i.e. not marked `draft: true`). */
+export function isPublishedProject(project: { data: { draft?: boolean } }): boolean {
+  return !project.data.draft;
+}
+
 export function isProjectLocked(slug: string, _passcode?: string): boolean {
   return !isPublicProject(slug);
 }

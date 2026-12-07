@@ -80,6 +80,7 @@ const projects = defineCollection({
     location: z.string().optional(),
     status: z.string().optional(),
     featured: z.boolean().default(false),
+    draft: z.boolean().default(false),
     passcode: z.string().optional(),
     // 'ai-works' and 'project-01' are the written names for `cards` and
     // `renders`. See projectTemplates.ts.

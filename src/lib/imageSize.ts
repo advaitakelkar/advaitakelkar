@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /* Width and height of an image in public/, read from its header at build
-   time. Covers the formats the site ships: WebP, PNG, JPEG and explicit-size SVG. */
+   time. Covers the formats the site ships: WebP, PNG, JPEG, GIF and explicit-size SVG. */
 export function imageSize(publicPath: string): { width: number; height: number } | null {
   let b: Buffer;
   try { b = readFileSync(join(process.cwd(), 'public', publicPath)); } catch { return null; }
@@ -25,6 +25,7 @@ export function imageSize(publicPath: string): { width: number; height: number }
     if (chunk === 'VP8 ') return { width: b.readUInt16LE(26) & 0x3fff, height: b.readUInt16LE(28) & 0x3fff };
     return null;
   }
+  if (b.toString('ascii', 0, 3) === 'GIF') return { width: b.readUInt16LE(6), height: b.readUInt16LE(8) };
   if (b.readUInt32BE(0) === 0x89504e47) return { width: b.readUInt32BE(16), height: b.readUInt32BE(20) };
   if (b[0] === 0xff && b[1] === 0xd8) {
     let i = 2;

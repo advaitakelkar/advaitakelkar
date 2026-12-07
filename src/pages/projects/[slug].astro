@@ -29,11 +29,11 @@ import HabershamStudioStructure from '../../components/HabershamStudioStructure.
 import HabershamStage from '../../components/HabershamStage.astro';
 import { PEOPLE } from '../../data/people';
 import { workMedia, imagePaths } from '../../lib/workMedia';
-import { realText, publicFileExists } from '../../lib/content';
+import { realText, publicFileExists, isPublishedProject } from '../../lib/content';
 import Arrow from '../../components/Arrow.astro';
 
 export async function getStaticPaths() {
-  const projects = await getCollection('projects');
+  const projects = await getCollection('projects', isPublishedProject);
   return projects.filter(p => p.id !== 'virtual-gods' && p.id !== 'the-powerhouse' && p.id !== 'scad-design-built').map(p => ({
     params: { slug: p.id },
     props: { project: p },
@@ -270,6 +270,9 @@ const cardNameFromUrl = (url: string): string => {
 };
 const firstCardName = hasImages ? cardNameFromUrl(allImages[0]) : '';
 
+const coverFig = workMedia(data).find(f => f.image === data.coverImage);
+const coverAlt: string | undefined = coverFig?.alt ?? coverFig?.caption ?? (coverFig?.label ? `${data.name} — ${coverFig.label}` : undefined);
+
 // Download pills (Summary / Book, …) — only surface the ones whose PDF exists.
 const downloads = (data.downloads ?? []).filter(d => publicFileExists(d.href));
 
@@ -315,6 +318,7 @@ const logoFor = (url: string): { src: string; mono: boolean } | null => {
   title={data.name}
   description={realText(data.smallIntro) ?? `${data.name}${data.year ? ` (${data.year})` : ''} — a project by Advaita Kelkar.`}
   ogImage={data.coverImage}
+  ogImageAlt={coverAlt}
   label={data.name}
   crumbs={dynamicCrumbs}
   showFooter={true}
@@ -568,7 +572,7 @@ const logoFor = (url: string): { src: string; mono: boolean } | null => {
                         aria-label={`Jump to image ${idx + 1}`}
                       >
                         <div class="deck-card-inner">
-                          <img src={projectThumbnail(img)} alt={`${data.name} thumbnail ${idx + 1}`} loading="lazy" decoding="async" />
+                          <img src={projectThumbnail(img)} alt={cardNameFromUrl(img).toLowerCase() === data.name.toLowerCase() || !/[a-z]/i.test(cardNameFromUrl(img)) ? `${data.name} thumbnail ${idx + 1}` : `${data.name}: ${cardNameFromUrl(img)}`} loading="lazy" decoding="async" />
                         </div>
                       </button>
                     ))}

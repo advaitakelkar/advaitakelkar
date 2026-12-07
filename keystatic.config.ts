@@ -46,6 +46,7 @@ export default config({
           defaultValue: 'Completed',
         }),
         featured: fields.checkbox({ label: 'Featured', defaultValue: false }),
+        draft: fields.checkbox({ label: 'Draft (hidden from build)', defaultValue: false }),
         passcode: fields.text({ label: 'Passcode' }),
         template: fields.select({ label: 'Page template', options: [
           { label: 'Project 01 — copy, stage and rail of covers', value: 'project-01' },

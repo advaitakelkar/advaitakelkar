@@ -1,19 +1,21 @@
 ---
 import PortfolioStatus from "../components/PortfolioStatus.astro";
+import { PORTFOLIO_ASSET_URL, PORTFOLIO_PATH } from '../data/portfolio.js';
 import Icon from '../components/Icon.astro';
 import ReadMore from '../components/ReadMore.astro';
 import { getCollection, getEntry } from 'astro:content';
 import PageLayout from '../layouts/PageLayout.astro';
 import Footer from '../components/Footer.astro';
-import { realText, publicFileExists, isProjectLocked } from '../lib/content';
+import { realText, publicFileExists, isProjectLocked, isPublishedProject } from '../lib/content';
 import Arrow from '../components/Arrow.astro';
 import { toHashtag } from '../lib/hashtag';
 
 // PDF links only render once the files actually exist in public/
 const hasCv = publicFileExists('/Adi-Advaita-Kelkar-CV-Sept-2026.pdf');
+const portfolioOn = Boolean(PORTFOLIO_ASSET_URL) || import.meta.env.DEV;
 
 // ── Data ──────────────────────────────────────────────────────
-const allProjects = await getCollection('projects');
+const allProjects = await getCollection('projects', isPublishedProject);
 
 // Editable home copy (inline edit mode writes src/content/pages/home.yaml).
 const home = await getEntry('pages', 'home');
@@ -71,6 +73,7 @@ function getWords(name: string): string[] {
 
 <PageLayout
   title="Home"
+  description={introLead}
   crumbs={[{ label: 'Home' }]}
   showFooter={false}
 >
@@ -248,6 +251,14 @@ function getWords(name: string): string[] {
           <Arrow />
         </span>
       </a>
+      {portfolioOn ? (
+        <a href={PORTFOLIO_PATH} target="_blank" rel="noopener" data-astro-prefetch="false" class="home-nav-row">
+          <span class="home-nav-row__text" data-scramble>Portfolio</span>
+          <span class="home-nav-row__arrow" aria-hidden="true">
+            <Arrow />
+          </span>
+        </a>
+      ) : (
       <button type="button" class="home-nav-row home-nav-row--portfolio" aria-expanded="false">
         <span class="home-nav-row__text">
           Portfolio <span class="home-nav-row__status" hidden>(Under progress)</span>
@@ -256,6 +267,7 @@ function getWords(name: string): string[] {
           <Arrow />
         </span>
       </button>
+      )}
       <a href="/projects" class="home-nav-row">
         <span class="home-nav-row__text" data-scramble>Projects</span>
         <span class="home-nav-row__arrow" aria-hidden="true">

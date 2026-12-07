@@ -28,6 +28,7 @@ for p,h in pages.items():
   u=urlsplit(url)
   if (u.scheme and u.scheme not in ['http','https']) or (u.netloc and u.netloc not in ['advaitakelkar.com','www.advaitakelkar.com']):continue
   path=unquote(u.path)
+  if path=='/Advaita-Kelkar-Portfolio-2027.pdf':continue  # served by functions/, not in dist
   dest=(root/path.lstrip('/')) if path.startswith('/') else p.parent/path if path else p
   dest=dest.resolve()
   candidates=[dest,dest/'index.html',Path(str(dest)+'.html')]

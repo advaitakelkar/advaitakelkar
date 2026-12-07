@@ -1,6 +1,7 @@
 ---
 import Icon from './Icon.astro';
 import { isPublicProject } from '../lib/projectAccess';
+import { isPublishedProject } from '../lib/content';
 import { getCollection } from 'astro:content';
 
 export interface Props {
@@ -9,7 +10,7 @@ export interface Props {
 
 const { currentPath = '/' } = Astro.props;
 
-const allProjects = await getCollection('projects');
+const allProjects = await getCollection('projects', isPublishedProject);
 const allCats     = await getCollection('categories');
 
 // Categories, alphabetised by their own display name (Academic, ARCHV,
@@ -37,7 +38,6 @@ const isHome          = normalizedPath === '/';
 const isAbout         = normalizedPath === '/about';
 const isProjectsIndex = normalizedPath === '/projects';
 const isProjectPage   = normalizedPath.startsWith('/projects/') && !isProjectsIndex;
-const isAdmin         = normalizedPath === '/admin';
 const isCategoryPage  = categories.some(c => normalizedPath === `/${c.id}`);
 const categoriesExpanded = isCategoryPage || isProjectPage;
 const randomProjectUrls = projects.filter(p => isPublicProject(p.id) && `/projects/${p.id}` !== normalizedPath).map(p => `/projects/${p.id}`);
@@ -104,10 +104,10 @@ if (activeProject) {
 }
 ---
 
-{/* The order Left/Right walks: the three pages, every category in the
-    order the Pages list shows them, then Admin. */}
+{/* The order Left/Right walks: the three pages, then every category in
+    the order the Pages list shows them. */}
 <nav class="breadcrumb" aria-label="Secondary navigation"
-  data-page-order={JSON.stringify(['/', '/about', '/projects', ...categories.map(c => `/${c.id}`), '/admin'])}>
+  data-page-order={JSON.stringify(['/', '/about', '/projects', ...categories.map(c => `/${c.id}`)])}>
 
   <!-- Left pills: Home / About / Projects -->
   <div class="breadcrumb__list">
@@ -214,16 +214,6 @@ if (activeProject) {
               <Icon name="arrow" class="breadcrumb__arrow-icon" />
             </a>
           ))}
-
-          <!-- Admin sits with the categories and is styled identically.
-               It is a public link on purpose: the console is protected by
-               Firebase Auth and Firestore rules pinned to one uid, not by
-               being hard to find. Anyone following it meets a password box
-               and gets no further. -->
-          <a href="/admin" class:list={["breadcrumb__list-item", "breadcrumb__list-item--cat", isAdmin && "is-active"]} rel="nofollow">
-            <span>Admin</span>
-            <Icon name="arrow" class="breadcrumb__arrow-icon" />
-          </a>
 
           <div class="breadcrumb__divider" aria-hidden="true"></div>
 
@@ -1549,7 +1539,7 @@ if (activeProject) {
             : document.querySelector('.breadcrumb__arrow--prev') as HTMLAnchorElement | null;
           if (arrow) { e.preventDefault(); window.location.href = arrow.href; }
         } else {
-          // Left/Right walks Home → About → Projects → each category → Admin,
+          // Left/Right walks Home → About → Projects → each category,
           // stopping at both ends. A page outside that list (a studio page)
           // steps back to Projects on Left.
           let pages: string[] = ['/', '/about', '/projects'];

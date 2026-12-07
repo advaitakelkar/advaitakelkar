@@ -5,11 +5,12 @@ export interface Props {
   title: string;
   description?: string;
   ogImage?: string;
+  ogImageAlt?: string;
   /** Keep the page out of search results and the sitemap (used by /admin). */
   noindex?: boolean;
 }
 
-const { title, description = 'Advaita Kelkar — Architectural Designer', ogImage, noindex = false } = Astro.props;
+const { title, description = 'Advaita Kelkar — Architectural Designer', ogImage, ogImageAlt, noindex = false } = Astro.props;
 // Pages that always render in Void (black and white), whatever scheme is rolled or picked:
 // Virtual Gods, every Powerhouse page (the thesis reads in one palette, with its data in colour),
 // and Union Pier (its film and photographs read against black, like Powerhouse).
@@ -19,7 +20,9 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 // Absolute share image (per-page override → site default). Crawlers need an
 // absolute URL, so resolve against the canonical site origin. The default is
 // the AK mark rather than a portrait, so a shared link reads as the practice.
-const shareTitle = title === 'Home' ? 'Advaita Kelkar' : `${title} — Advaita Kelkar`;
+// The two entry pages carry the full name in the tab title; the rest read "<page> — AK".
+const entryTitle = ({ Home: 'Advaita Kelkar — Architectural Designer', Database: 'Projects — Advaita Kelkar' } as Record<string, string>)[title];
+const shareTitle = entryTitle ?? `${title} — Advaita Kelkar`;
 const shareImage = new URL(ogImage ?? '/og-default.png', Astro.site).href;
 ---
 
@@ -49,7 +52,7 @@ const shareImage = new URL(ogImage ?? '/og-default.png', Astro.site).href;
          Zero external cross-origin requests; preloaded for immediate, CLS-free paint. -->
     <link rel="preload" href="/fonts/inter-roman-var.woff2" as="font" type="font/woff2" crossorigin />
 
-    <title>{title} — AK</title>
+    <title>{entryTitle ?? `${title} — AK`}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalURL} />
 
@@ -60,7 +63,7 @@ const shareImage = new URL(ogImage ?? '/og-default.png', Astro.site).href;
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalURL} />
     <meta property="og:image" content={shareImage} />
-    <meta property="og:image:alt" content={`${title} — Advaita Kelkar`} />
+    <meta property="og:image:alt" content={ogImageAlt ?? shareTitle} />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />

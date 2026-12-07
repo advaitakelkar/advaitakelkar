@@ -9,10 +9,13 @@ import ReadMore from '../components/ReadMore.astro';
 import { skillsets } from '../lib/skills';
 
 // PDF links only render once the files actually exist in public/
+import { PORTFOLIO_ASSET_URL, PORTFOLIO_PATH } from '../data/portfolio.js';
 const hasCv = publicFileExists('/Adi-Advaita-Kelkar-CV-Sept-2026.pdf');
+const portfolioOn = Boolean(PORTFOLIO_ASSET_URL) || import.meta.env.DEV;
 
 // Editable about-page prose (inline edit mode writes src/content/pages/about.yaml).
 const about = await getEntry('pages', 'about');
+const aboutDescription = about?.data.careerTagline;
 const aboutRole = about?.data.role ?? 'Architectural Designer + Researcher';
 const aboutDegree = about?.data.degree ?? 'Master of Architecture · SCAD ‘27 · Mumbai';
 const aboutBioLead = about?.data.bioLead ?? '';
@@ -65,7 +68,7 @@ const experience = [
 // Structured exhibitions data
 const exhibitions = [
   {
-    title: "Indian Art Fair",
+    title: "India Art Fair",
     role: "Public Art Exhibition",
     company: "Nayan Mote Studio",
     dates: "Nov 2024",
@@ -156,7 +159,7 @@ const timeline = [
     company: "Savannah College of Art & Design",
     dates: "2024 - 2027",
     location: "Savannah, United States",
-    desc: "Deep in parametric and AI tools (Grasshopper, ComfyUI, Unreal Engine), working toward a thesis on cultural fusion."
+    desc: "Deep in parametric and AI tools (Grasshopper, ComfyUI, Unreal Engine), working toward a thesis on EV charging."
   },
   {
     title: "ARCHV",
@@ -281,6 +284,7 @@ const journeyTabs = [
 <PageLayout
   title="About"
   label="About"
+  description={aboutDescription}
   crumbs={[
     { label: 'Home', href: '/' },
     { label: 'About' }
@@ -332,6 +336,14 @@ const journeyTabs = [
             </a>
           )}
 
+      {portfolioOn ? (
+            <a href={PORTFOLIO_PATH} class="about-link-row" target="_blank" rel="noopener" data-astro-prefetch="false">
+              <span class="about-link-row__text">Portfolio</span>
+              <span class="about-link-row__arrow" aria-hidden="true">
+                <Arrow />
+              </span>
+            </a>
+      ) : (
           <button class="about-link-row" id="about-portfolio-status" type="button" aria-expanded="false">
             <span class="about-link-row__text">
               Portfolio <span class="about-link-row__status" hidden>(Under progress)</span>
@@ -340,6 +352,7 @@ const journeyTabs = [
               <Arrow />
             </span>
           </button>
+      )}
 
           <a href="https://linkedin.com/in/advaita-kelkar" class="about-link-row" target="_blank" rel="noopener">
             <span class="about-link-row__text">LinkedIn</span>

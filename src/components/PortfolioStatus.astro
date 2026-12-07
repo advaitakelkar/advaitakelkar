@@ -1,11 +1,17 @@
 ---
 import Arrow from './Arrow.astro';
+import { PORTFOLIO_ASSET_URL, PORTFOLIO_PATH } from '../data/portfolio.js';
+const portfolioOn = Boolean(PORTFOLIO_ASSET_URL) || import.meta.env.DEV;
 ---
 <span class="portfolio-status">
-  <button type="button" class="portfolio-status__trigger" aria-expanded="false">Portfolio<Arrow class="portfolio-status__arrow" /></button><span class="portfolio-status__note" hidden> (Under progress)</span>
+  {portfolioOn ? (
+    <a href={PORTFOLIO_PATH} target="_blank" rel="noopener" data-astro-prefetch="false" class="portfolio-status__trigger">Portfolio<Arrow class="portfolio-status__arrow" /></a>
+  ) : (
+    <><button type="button" class="portfolio-status__trigger" aria-expanded="false">Portfolio<Arrow class="portfolio-status__arrow" /></button><span class="portfolio-status__note" hidden> (Under progress)</span></>
+  )}
 </span>
 <script>
-  document.querySelectorAll<HTMLButtonElement>('.portfolio-status__trigger').forEach(button => {
+  document.querySelectorAll<HTMLButtonElement>('button.portfolio-status__trigger').forEach(button => {
     button.addEventListener('click', () => {
       const expanded = button.getAttribute('aria-expanded') !== 'true';
       button.setAttribute('aria-expanded', String(expanded));
@@ -18,7 +24,7 @@ import Arrow from './Arrow.astro';
 .portfolio-status { font:inherit; }
 .portfolio-status__trigger {
   appearance:none; background:none; padding:0; border:0; border-radius:0;
-  font:inherit; letter-spacing:inherit; color:var(--_tokens---color--fg);
+  font:inherit; letter-spacing:inherit; color:var(--_tokens---color--fg); text-decoration:none;
   cursor:pointer; white-space:nowrap;
   border-bottom:1px solid color-mix(in srgb, var(--_tokens---color--fg) 30%, transparent);
   transition:border-color var(--_tokens---motion--base) ease;

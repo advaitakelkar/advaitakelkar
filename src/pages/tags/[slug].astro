@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import ProjectList from '../../components/ProjectList.astro';
+import { isPublishedProject } from '../../lib/content';
 
 export async function getStaticPaths() {
   const tags = await getCollection('tags');
@@ -11,7 +12,7 @@ export async function getStaticPaths() {
 }
 
 const { tag } = Astro.props;
-const allProjects = await getCollection('projects');
+const allProjects = await getCollection('projects', isPublishedProject);
 const projects = allProjects.filter(p => (p.data.tags ?? []).some(t => t.id === tag.id));
 ---
 
