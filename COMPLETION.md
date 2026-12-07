@@ -1281,3 +1281,7 @@ Pages Function `functions/Advaita-Kelkar-Portfolio-2027.pdf.js` streams the rele
 ## Push to main — 7 December 2026
 
 Adi's "push" (relayed by Mac Director): the 6–7 December work and the 5 December Chapter 5 went to production, Portfolio link on (release `portfolio-2027`, 32-page V5). Supersedes the "local, unpushed" and "No release or tag yet" notes above. `pnpm check` and `pnpm audit:responsive` (935 cases) passed before the push.
+
+## Unhide Tower of the Quiet Witness — 7 December 2026
+
+Adi's "unhide toqw to fix" (relayed by Mac Director): removed `draft: true` from `src/content/projects/tower-of-the-quiet-witness.yaml` and restored its entry in `src/data/responsive-contract.json` so the Portfolio PDF page-12 "Complete project" link (`https://advaitakelkar.com/projects/tower-of-the-quiet-witness/`) resolves (text-only for now: abstract + brief, no project images). The other 9 hidden pages stay `draft: true`. `/projects` now lists 48 works (`/academic` lists 8); 87 pages built; `pnpm check` passed; visually checked at 1440 px and 390 px.
