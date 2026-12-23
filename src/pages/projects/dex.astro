@@ -1,0 +1,76 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import ProjectHeader from '../../components/ProjectHeader.astro';
+import studies from '../../data/dex.json';
+const types = [...new Set(studies.flatMap(s => s.categories))].sort();
+const cards = [...studies].sort((a,b) => a.name.localeCompare(b.name,'en'));
+---
+<PageLayout title="DEX" description="Architectural case studies by building type, practice and place." ogImage="/images/dex/cover.webp" activeIds={['dex']} crumbs={[{label:'Freelancer',href:'/freelancer'},{label:'DEX'}]}>
+  <article class="dex">
+    <ProjectHeader projectId="dex">
+      <span slot="title">DEX <img src="/images/dex/mark.svg" alt="DEX" aria-hidden="true" width="36" height="66" /></span>
+    </ProjectHeader>
+    <div class="controls">
+      <input type="search" id="dex-query" aria-label="Search case studies" placeholder="Search buildings, practices or places" />
+      <select id="dex-type" aria-label="Building type"><option value="">All types</option>{types.map(t=><option>{t}</option>)}</select>
+      <label><input type="checkbox" id="photos" /> With photos</label>
+      <output aria-live="polite">{cards.length} studies</output>
+    </div>
+    <div class="deck">
+      {cards.map(s => <details data-study id={s.id} data-types={s.categories.join('|')} data-search={[s.name,s.place,s.practice,s.year,...s.categories].join(' ')}>
+        <summary>
+          <span class="type">{s.categories.join(' / ')}</span>
+          <strong>{s.name}</strong>
+          <span>{s.place}</span>
+          {s.image && <img src={`/images/dex/${s.image}`} alt={s.name} />}
+        </summary>
+        <div class="info">
+          <p>{s.practice}{s.year && ` · ${s.year}`}</p>
+          <a href={s.source}>View source</a>
+          {s.image && <small>Photo: <a href={s.photoUrl}>{s.photo}</a> · <a href={s.licenceUrl}>{s.licence}</a></small>}
+        </div>
+      </details>)}
+    </div>
+  </article>
+</PageLayout>
+<script>
+  const search = document.querySelector<HTMLInputElement>('#dex-query')!;
+  const select = document.querySelector<HTMLSelectElement>('#dex-type')!;
+  const photos = document.querySelector<HTMLInputElement>('#photos')!;
+  const cards = document.querySelectorAll<HTMLElement>('[data-study]');
+  const plain = (s:string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  function filter(){
+    let count = 0;
+    for(const card of cards){
+      card.hidden = !plain(card.dataset.search!).includes(plain(search.value.trim())) ||
+        (!!select.value && !card.dataset.types!.split('|').includes(select.value)) ||
+        (photos.checked && !card.querySelector('img'));
+      if(!card.hidden) count++;
+    }
+    document.querySelector('.dex output')!.textContent = count === 1 ? '1 study' : count ? `${count} studies` : 'No matches';
+  }
+  for(const field of [search,select,photos]) field.addEventListener('input',filter);
+  filter();
+</script>
+<style>
+  .dex {padding-block:4rem;max-width:86rem;margin:auto;}
+  .dex :global(h1 span) {display:inline-flex;gap:.4em;align-items:center;}
+  .dex :global(h1 img) {width:auto;height:1.15em;}
+  .controls,.deck {display:grid;gap:1.2rem;align-items:start;}
+  .controls {grid-template-columns:2fr 1fr auto auto;align-items:center;margin-block:2rem;}
+  input,select {font:inherit;color:inherit;min-width:0;}
+  input[type=search],select {padding:.7rem;border:1px solid #999;background:transparent;border-radius:.4rem;}
+  label,summary {cursor:pointer;}
+  .deck {grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));}
+  details {border-top:1px solid #999;padding-block:1rem;overflow-wrap:anywhere;}
+  details[hidden] {display:none;}
+  summary {display:grid;gap:.4rem;list-style:none;position:relative;}
+  summary::after {content:'+';position:absolute;right:0;top:0;}
+  details[open] summary::after {content:'−';}
+  summary img {width:100%;height:auto;margin-top:.6rem;}
+  strong {font-size:1.25rem;line-height:1.2;}
+  .type {padding-right:1.3rem;font-size:.85rem;opacity:.8;}
+  .info {display:grid;gap:.6rem;padding-top:1rem;}
+  a {text-decoration:underline;text-underline-offset:.18em;}
+  @media(max-width: 699.98px){.controls{grid-template-columns:1fr auto;gap:.75rem}input[type=search]{grid-column:1/-1}}
+</style>
